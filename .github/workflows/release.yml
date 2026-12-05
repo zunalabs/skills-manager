@@ -16,9 +16,11 @@ jobs:
           node - <<'NODE'
           const fs = require('node:fs')
           const pkg = require('./apps/desktop/package.json')
+          const cli = require('./apps/cli/package.json')
           const tag = process.env.GITHUB_REF_NAME
           const notes = fs.readFileSync('RELEASE_NOTES.md', 'utf8')
           if (tag !== `v${pkg.version}`) throw new Error(`Tag ${tag} does not match package version ${pkg.version}`)
+          if (cli.version !== pkg.version) throw new Error(`apps/cli is ${cli.version} but the desktop app is ${pkg.version}`)
           if (!notes.includes(`## ${pkg.version}`)) throw new Error(`RELEASE_NOTES.md has no ${pkg.version} heading`)
           NODE
 
@@ -115,6 +117,36 @@ jobs:
             apps/desktop/release/*.dmg
             apps/desktop/release/*.zip
             apps/desktop/release/latest-mac.yml
+
+  publish-cli:
+    needs: validate-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 20
+          cache: npm
+          registry-url: https://registry.npmjs.org
+
+      - run: npm ci
+
+      - name: Test and build the CLI
+        run: |
+          npm run typecheck --workspace apps/cli
+          npm test --workspace apps/cli
+          npm run build --workspace apps/cli
+
+      - name: Publish to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::warning::NPM_TOKEN is not set; skipping the skills-manager-cli publish."
+            exit 0
+          fi
+          npm publish --workspace apps/cli --access public
 
   release:
     needs: [build-windows, build-linux, build-macos]
