@@ -37,14 +37,17 @@ function targetAgents(flags: Record<string, string | boolean>): Agent[] {
     : agents()
 }
 
+// Skill text is untrusted; strip control characters so it can't rewrite the terminal.
+const plain = (text: string) => text.replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')
+
 function printReport(label: string, report: SafetyReport) {
   const badge = report.verdict === 'clean' ? green('clean') : report.verdict === 'review' ? yellow('review') : red('risky')
-  console.log(`${bold(label)}  ${badge}  ${dim(`${report.scannedFiles} file${report.scannedFiles === 1 ? '' : 's'} scanned`)}`)
+  console.log(`${bold(plain(label))}  ${badge}  ${dim(`${report.scannedFiles} file${report.scannedFiles === 1 ? '' : 's'} scanned`)}`)
   const shown = report.findings.slice(0, 6)
   for (const f of shown) {
     const sev = f.severity === 'high' ? red('high  ') : f.severity === 'medium' ? yellow('medium') : dim('low   ')
-    console.log(`  ${sev} ${f.message} ${dim(`${f.file}:${f.line}`)}`)
-    console.log(`         ${dim(f.snippet)}`)
+    console.log(`  ${sev} ${f.message} ${dim(`${plain(f.file)}:${f.line}`)}`)
+    console.log(`         ${dim(plain(f.snippet))}`)
   }
   if (report.findings.length > shown.length) console.log(dim(`  …and ${report.findings.length - shown.length} more`))
 }
