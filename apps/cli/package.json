@@ -1,0 +1,35 @@
+{
+  "name": "skills-manager-cli",
+  "version": "0.3.0",
+  "description": "Install, scan and check AI agent skills from the terminal.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zunalabs/skills-manager.git",
+    "directory": "apps/cli"
+  },
+  "homepage": "https://sm.idoevergreen.me",
+  "bin": {
+    "sm": "dist/sm.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node18 --format=cjs --banner:js=\"#!/usr/bin/env node\" --outfile=dist/sm.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^20.0.0",
+    "esbuild": "^0.21.5",
+    "js-yaml": "^4.1.0",
+    "typescript": "^5.0.0",
+    "vitest": "^1.6.1"
+  }
+}
