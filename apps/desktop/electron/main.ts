@@ -1189,11 +1189,27 @@ ipcMain.handle('skills:writeSkillMd', (_e, skillPath: string, content: string) =
   }
 })
 
+// Resolve the deepest existing parent so links inside a checkout can't send writes elsewhere.
+function resolvesInside(dir: string, root: string): boolean {
+  let existing = dir
+  while (!fs.existsSync(existing) && path.dirname(existing) !== existing) existing = path.dirname(existing)
+  const real = fs.realpathSync(existing)
+  const realRoot = fs.realpathSync(root)
+  return real === realRoot || real.startsWith(realRoot + path.sep)
+}
+
 ipcMain.handle('skills:create', (_e, dirName: string, content: string, agents: string[]) => {
   if (!NAME_PATTERN.test(dirName) || dirName.length > 64) return { ok: false, error: 'Invalid skill name', created: [], skipped: [] }
   const targets = allTargets()
   const created: string[] = []
   const skipped: string[] = []
+  const projects = readProjects()
+  for (const agent of agents) {
+    const project = targets[agent] && projects.find((p) => targets[agent].startsWith(path.join(p) + path.sep))
+    if (project && !resolvesInside(path.join(targets[agent], dirName), project)) {
+      return { ok: false, error: `${agent}: the skills folder links outside ${project}`, created, skipped }
+    }
+  }
   try {
     for (const agent of agents) {
       const base = targets[agent]
