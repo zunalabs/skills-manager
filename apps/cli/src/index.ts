@@ -31,6 +31,15 @@ Options:
 
 Set GITHUB_TOKEN to avoid GitHub's rate limit.`
 
+// Resolve the deepest existing parent so links inside a checkout can't send writes elsewhere.
+function insideProject(dir: string, project: string): boolean {
+  let existing = dir
+  while (!fs.existsSync(existing)) existing = path.dirname(existing)
+  const real = fs.realpathSync(existing)
+  const root = fs.realpathSync(project)
+  return real === root || real.startsWith(root + path.sep)
+}
+
 function targetAgents(flags: Record<string, string | boolean>): Agent[] {
   return typeof flags.project === 'string' || flags.project === true
     ? projectAgents(path.resolve(typeof flags.project === 'string' ? flags.project : '.'))
@@ -65,6 +74,11 @@ async function install(repoArg: string | undefined, flags: Record<string, string
   if (!ref) throw new Error('Give a GitHub repo, e.g. "sm install anthropics/skills --agents claude"')
   if (typeof flags.agents !== 'string') throw new Error('Choose agents with --agents, e.g. --agents claude,cursor')
   const targets = resolveAgents(flags.agents, targetAgents(flags))
+  if (flags.project) {
+    const project = path.resolve(typeof flags.project === 'string' ? flags.project : '.')
+    const outside = targets.filter((a) => !insideProject(a.dir, project))
+    if (outside.length) throw new Error(`${outside.map((a) => a.dir).join(', ')} links outside ${project}; refusing to install there`)
+  }
 
   const { paths } = await listRepoFiles(ref)
   let skills = findSkills(paths, ref.repo, ref.subpath)
@@ -91,6 +105,7 @@ async function install(repoArg: string | undefined, flags: Record<string, string
     const sha = await latestCommit(ref, skill.path)
     for (const agent of targets) {
       const dest = path.join(agent.dir, skill.dirName)
+      if (fs.lstatSync(dest, { throwIfNoEntry: false })?.isSymbolicLink()) { console.log(dim(`  ${agent.name}: ${skill.dirName} is a link, skipped`)); continue }
       const origin = { repo: `${ref.owner}/${ref.repo}`, path: skill.path, sha, installedAt: new Date().toISOString() }
       if (fs.existsSync(dest)) {
         if (!flags.force) { console.log(dim(`  ${agent.name}: already installed (use --force to replace)`)); continue }
