@@ -15,7 +15,7 @@ const KNOWN_FIELDS = new Set([
   'argument-hint', 'disable-model-invocation', 'user-invocable', 'model', 'context', 'agent', 'hooks',
 ])
 
-const NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
+export const NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 export function splitFrontmatter(content: string): { raw: string; body: string } | null {
   const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/)

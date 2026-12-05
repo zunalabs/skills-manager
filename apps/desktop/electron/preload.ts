@@ -46,6 +46,7 @@ contextBridge.exposeInMainWorld('skillsAPI', {
   compareSkills: (fromPath: string, toPath: string) => ipcRenderer.invoke('skills:compare', fromPath, toPath),
   syncSkill: (sourcePath: string, targetPaths: string[]) => ipcRenderer.invoke('skills:sync', sourcePath, targetPaths),
   readSkillMd: (skillPath: string) => ipcRenderer.invoke('skills:readSkillMd', skillPath),
+  createSkill: (dirName: string, content: string, agents: string[]) => ipcRenderer.invoke('skills:create', dirName, content, agents),
   writeSkillMd: (skillPath: string, content: string) => ipcRenderer.invoke('skills:writeSkillMd', skillPath, content),
   listProjects: () => ipcRenderer.invoke('projects:list'),
   addProject: () => ipcRenderer.invoke('projects:add'),

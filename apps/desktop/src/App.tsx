@@ -4,6 +4,7 @@ import Sidebar from './components/Sidebar'
 import SkillDetail from './components/SkillDetail'
 import Header from './components/Header'
 import InstallModal from './components/InstallModal'
+import NewSkillModal from './components/NewSkillModal'
 import Marketplace from './components/Marketplace'
 import SettingsPanel from './components/SettingsPanel'
 import AppNav from './components/AppNav'
@@ -51,6 +52,9 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [drift, setDrift] = useState<DriftGroup[]>([])
   const [showPacks, setShowPacks] = useState(false)
+  const [showNewSkill, setShowNewSkill] = useState(false)
+  const [newSkillPath, setNewSkillPath] = useState<string | null>(null)
+  const [editorPath, setEditorPath] = useState<string | null>(null)
 
   // Apply theme class to <html>
   useEffect(() => {
@@ -121,6 +125,16 @@ export default function App() {
 
   const allSkills = tools.flatMap((t) => t.skills)
 
+  useEffect(() => {
+    if (!newSkillPath) return
+    const created = allSkills.find((s) => s.path === newSkillPath)
+    if (!created) return
+    setView('skills')
+    setSelectedSkill(created)
+    setEditorPath(created.path)
+    setNewSkillPath(null)
+  }, [tools, newSkillPath])
+
   // Derive collections by analyzing skill content (name, description, domain, keywords)
   const tagCollections = useMemo(() => {
     const cats = categorizeSkills(allSkills)
@@ -177,6 +191,7 @@ export default function App() {
         onSettings={() => setShowSettings((v) => !v)}
         onFeedback={() => setShowFeedback(true)}
         onPacks={() => setShowPacks(true)}
+        onNewSkill={() => setShowNewSkill(true)}
         totalSkills={allSkills.length}
       />
       <section className="app-stage">
@@ -241,6 +256,7 @@ export default function App() {
                 requireConfirmDelete={settings.confirmDelete}
                 showVersionBadge={settings.showVersionBadge}
                 driftGroup={drift.find((g) => g.copies.some((c) => c.path === selectedSkill.path))}
+                openInEditor={selectedSkill.path === editorPath}
               />
             ) : (
               <EmptyState tools={tools} loading={loading} />
@@ -249,6 +265,13 @@ export default function App() {
         </div>
       )}
       {showFeedback && <FeedbackModal onClose={() => setShowFeedback(false)} />}
+      {showNewSkill && (
+        <NewSkillModal
+          existing={allSkills.map((s) => s.path.split(/[\\/]/).pop() ?? '')}
+          onClose={() => setShowNewSkill(false)}
+          onCreated={(skillPath) => { setShowNewSkill(false); setNewSkillPath(skillPath); loadSkills() }}
+        />
+      )}
       {showPacks && <PacksModal skills={allSkills} onClose={() => setShowPacks(false)} onInstalled={loadSkills} />}
       </section>
       </div>

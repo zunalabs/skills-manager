@@ -144,9 +144,9 @@ const features = [
         <path d="m10.5 5.5 4 4" stroke="currentColor" strokeWidth="1.5" />
       </svg>
     ),
-    title: 'Editor with checks',
+    title: 'Create and edit skills',
     description:
-      'Edit SKILL.md in the app. Frontmatter is checked as you type against the Agent Skills format used by Claude Code, Cursor and Codex.',
+      'Start a new skill from a template and add it to any agent in one step. Frontmatter is checked as you type against the Agent Skills format used by Claude Code, Cursor and Codex.',
   },
   {
     icon: (
