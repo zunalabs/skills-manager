@@ -48,6 +48,28 @@ export function isSafeRelative(file: string): boolean {
   return !!file && !path.isAbsolute(file) && !file.split(/[\\/]/).some((part) => part === '..')
 }
 
+// Write the new copy next to the old one and swap, so a failed write keeps the installed skill.
+export function replaceSkill(dest: string, files: Record<string, Buffer | string>, origin: Record<string, string>) {
+  const next = `${dest}.sm-new-${process.pid}`
+  const previous = `${dest}.sm-old-${process.pid}`
+  fs.rmSync(next, { recursive: true, force: true })
+  try {
+    writeSkill(next, files, origin)
+  } catch (e) {
+    fs.rmSync(next, { recursive: true, force: true })
+    throw e
+  }
+  fs.renameSync(dest, previous)
+  try {
+    fs.renameSync(next, dest)
+  } catch (e) {
+    fs.renameSync(previous, dest)
+    fs.rmSync(next, { recursive: true, force: true })
+    throw e
+  }
+  fs.rmSync(previous, { recursive: true, force: true })
+}
+
 export function writeSkill(dest: string, files: Record<string, Buffer | string>, origin: Record<string, string>) {
   fs.mkdirSync(dest, { recursive: true })
   for (const [file, content] of Object.entries(files)) {

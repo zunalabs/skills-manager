@@ -7,7 +7,7 @@ import { validateSkillMd } from '../../desktop/src/lib/frontmatter'
 import { agents, projectAgents, resolveAgents, type Agent } from './agents'
 import { parseArgs } from './args'
 import { downloadFile, findSkills, latestCommit, listRepoFiles, parseRepo } from './github'
-import { listSkills, scanDir, scanRecord, writeSkill } from './skills'
+import { listSkills, replaceSkill, scanDir, scanRecord, writeSkill } from './skills'
 import pkg from '../package.json'
 
 const color = (code: number) => (text: string) => process.stdout.isTTY && !process.env.NO_COLOR ? `\x1b[${code}m${text}\x1b[0m` : text
@@ -91,11 +91,13 @@ async function install(repoArg: string | undefined, flags: Record<string, string
     const sha = await latestCommit(ref, skill.path)
     for (const agent of targets) {
       const dest = path.join(agent.dir, skill.dirName)
+      const origin = { repo: `${ref.owner}/${ref.repo}`, path: skill.path, sha, installedAt: new Date().toISOString() }
       if (fs.existsSync(dest)) {
         if (!flags.force) { console.log(dim(`  ${agent.name}: already installed (use --force to replace)`)); continue }
-        fs.rmSync(dest, { recursive: true, force: true })
+        replaceSkill(dest, files, origin)
+      } else {
+        writeSkill(dest, files, origin)
       }
-      writeSkill(dest, files, { repo: `${ref.owner}/${ref.repo}`, path: skill.path, sha, installedAt: new Date().toISOString() })
       console.log(green(`  ✓ ${agent.name}`) + dim(`  ${dest.replace(os.homedir(), '~')}`))
       installed++
     }

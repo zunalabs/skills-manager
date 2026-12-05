@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { agents, resolveAgents } from './agents'
 import { parseArgs } from './args'
 import { findSkills, parseRepo } from './github'
-import { listSkills, ORIGIN_FILE, scanDir, writeSkill } from './skills'
+import { listSkills, ORIGIN_FILE, replaceSkill, scanDir, writeSkill } from './skills'
 
 describe('parseArgs', () => {
   it('reads the command, repo and flags', () => {
@@ -71,5 +71,18 @@ describe('writeSkill', () => {
     expect(scanDir(dest).verdict).toBe('risky')
     expect(() => writeSkill(path.join(base, 'bad'), { '../escape.md': 'x' }, {})).toThrow(/unsafe/)
     fs.rmSync(base, { recursive: true, force: true })
+  })
+})
+
+describe('replaceSkill', () => {
+  it('keeps the installed copy when the new one cannot be written', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sm-replace-'))
+    const dest = path.join(dir, 'pdf')
+    writeSkill(dest, { 'SKILL.md': 'old' }, { repo: 'a/b' })
+    expect(() => replaceSkill(dest, { '../escape.md': 'x' }, { repo: 'a/b' })).toThrow()
+    expect(fs.readFileSync(path.join(dest, 'SKILL.md'), 'utf-8')).toBe('old')
+    replaceSkill(dest, { 'SKILL.md': 'new' }, { repo: 'a/b' })
+    expect(fs.readFileSync(path.join(dest, 'SKILL.md'), 'utf-8')).toBe('new')
+    expect(fs.readdirSync(dir)).toEqual(['pdf'])
   })
 })
