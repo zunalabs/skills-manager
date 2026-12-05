@@ -1030,7 +1030,8 @@ function replaceSkillDir(source: string, dest: string) {
   const previous = `${dest}.sm-old-${process.pid}`
   fs.rmSync(next, { recursive: true, force: true })
   try {
-    fs.cpSync(source, next, { recursive: true, filter: (src) => path.basename(src) !== ORIGIN_FILE })
+    // Copy the files behind a linked source, never the link itself.
+    fs.cpSync(fs.realpathSync(source), next, { recursive: true, dereference: true, filter: (src) => path.basename(src) !== ORIGIN_FILE })
     if (fs.existsSync(path.join(dest, ORIGIN_FILE))) fs.copyFileSync(path.join(dest, ORIGIN_FILE), path.join(next, ORIGIN_FILE))
     fs.renameSync(dest, previous)
   } catch (e) {
@@ -1145,15 +1146,17 @@ ipcMain.handle('skills:applyUpdate', async (_e, skillPath: string) => {
 })
 
 // ── Drift between agents ────────────────────────────────────────────────────
-ipcMain.handle('skills:getDrift', () =>
-  findDrift(scanAllTools().flatMap((t) => t.skills.map((s) => ({
+ipcMain.handle('skills:getDrift', () => {
+  const projects = readProjects()
+  return findDrift(scanAllTools().flatMap((t) => t.skills.map((s) => ({
     dirName: path.basename(s.path),
     tool: s.tool,
     path: s.path,
     hash: hashSkill(s.path),
-    scope: readProjects().find((p) => s.path.startsWith(p + path.sep)) ?? '',
+    // Only skills in a project's own skill folders belong to that project.
+    scope: projects.find((p) => Object.values(PROJECT_SKILL_DIRS).some((d) => path.dirname(s.path) === path.join(p, d))) ?? '',
   }))))
-)
+})
 
 ipcMain.handle('skills:compare', (_e, fromPath: string, toPath: string) =>
   diffFileSets(textFiles(fromPath), textFiles(toPath))
