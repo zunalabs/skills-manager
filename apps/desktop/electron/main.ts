@@ -10,7 +10,7 @@ import chokidar, { type FSWatcher } from 'chokidar'
 import crypto from 'crypto'
 import { initialize as initializeAptabase, trackEvent as trackAptabaseEvent } from '@aptabase/electron/main'
 import { sanitizeTelemetryEvent } from '../src/lib/telemetryPolicy'
-import { scanFiles, type SafetyReport } from '../src/lib/safetyScan'
+import { scanFiles, verdictFor, type SafetyReport } from '../src/lib/safetyScan'
 import { diffFileSets } from '../src/lib/diff'
 import { findDrift } from '../src/lib/drift'
 import { PACK_FORMAT, PACK_EXTENSION, parsePack, type SkillPack } from '../src/lib/skillPack'
@@ -438,6 +438,23 @@ function httpsGet(url: string, cb: (data: string) => void, errCb: (e: string) =>
   }).on('error', (e) => errCb(e.message))
 }
 
+function httpsGetBuffer(url: string, cb: (data: Buffer) => void, errCb: (e: string) => void) {
+  https.get(url, { headers: { 'User-Agent': 'skills-manager' } }, (res) => {
+    if (res.statusCode === 302 || res.statusCode === 301) {
+      httpsGetBuffer(res.headers.location!, cb, errCb)
+      return
+    }
+    if (res.statusCode !== 200) {
+      res.resume()
+      errCb(`HTTP ${res.statusCode}`)
+      return
+    }
+    const chunks: Buffer[] = []
+    res.on('data', (chunk: Buffer) => chunks.push(chunk))
+    res.on('end', () => cb(Buffer.concat(chunks)))
+  }).on('error', (e) => errCb(e.message))
+}
+
 interface DiscoveredSkill {
   dirName: string
   apiPath: string
@@ -591,11 +608,18 @@ function downloadDir(
       }
 
       for (const file of files) {
-        if (!file.download_url) { done(); continue }
-        httpsGet(file.download_url, (content) => {
-          try { fs.writeFileSync(path.join(localDestDir, file.name), content, 'utf-8') } catch { /* ignore */ }
-          done()
-        }, () => done())
+        if (!file.download_url) { done(false); continue }
+        httpsGetBuffer(file.download_url, (content) => {
+          try {
+            fs.writeFileSync(path.join(localDestDir, file.name), content)
+            done()
+          } catch {
+            done(false)
+          }
+        }, (err) => {
+          onProgress(`  Could not download ${file.path}: ${err}`)
+          done(false)
+        })
       }
 
       for (const dir of dirs) {
@@ -639,16 +663,18 @@ async function installFromGitHub(
     }
 
     onProgress(`Installing ${dirName}...`)
-    const stagedDir = staged.get(stageKey(owner, repoName, apiPath))
+    const stagedCopy = staged.get(stageKey(owner, repoName, apiPath))
     let ok: boolean
-    if (stagedDir && fs.existsSync(stagedDir)) {
-      fs.cpSync(stagedDir, destDir, { recursive: true })
+    let sha: string
+    if (stagedCopy && fs.existsSync(stagedCopy.dir)) {
+      fs.cpSync(stagedCopy.dir, destDir, { recursive: true })
+      sha = stagedCopy.sha
       ok = true
     } else {
+      sha = await latestSha(`${owner}/${repoName}`, apiPath)
       ok = await downloadDir(owner, repoName, apiPath, destDir, onProgress)
     }
     if (ok) {
-      const sha = await latestSha(`${owner}/${repoName}`, apiPath)
       writeOrigin(destDir, { repo: `${owner}/${repoName}`, path: apiPath, sha, installedAt: new Date().toISOString() })
       installed.push(dirName)
       onProgress(`✓ ${dirName} installed`)
@@ -898,6 +924,8 @@ function allTargets(): Record<string, string> {
 
 // Only touch folders that sit directly inside a known skills directory.
 function isManagedSkillPath(skillPath: string): boolean {
+  // A linked skill points somewhere else; replacing or editing it would write outside the skills folder.
+  try { if (fs.lstatSync(skillPath).isSymbolicLink()) return false } catch { return false }
   const parent = path.dirname(path.resolve(skillPath))
   const roots = [...Object.keys(TOOL_PATHS).flatMap(getToolPaths), ...Object.values(projectTargets())]
   return roots.some((root) => path.resolve(root) === parent)
@@ -947,26 +975,27 @@ function writeOrigin(skillPath: string, origin: SkillOrigin) {
   try { fs.writeFileSync(path.join(skillPath, ORIGIN_FILE), JSON.stringify(origin, null, 2)) } catch { /* ignore */ }
 }
 
-function readSkillFiles(dir: string): { path: string; data: Buffer }[] {
+function readSkillFiles(dir: string, skipped: string[] = []): { path: string; data: Buffer }[] {
   const files: { path: string; data: Buffer }[] = []
   const walk = (current: string) => {
     for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
-      if (files.length >= MAX_SKILL_FILES) return
       if (entry.name === '.git' || entry.name === 'node_modules') continue
       const full = path.join(current, entry.name)
       const rel = path.relative(dir, full).split(path.sep).join('/')
       if (rel === ORIGIN_FILE) continue
       if (entry.isDirectory()) walk(full)
-      else if (entry.isFile() && fs.statSync(full).size <= MAX_FILE_BYTES) files.push({ path: rel, data: fs.readFileSync(full) })
+      else if (!entry.isFile()) continue
+      else if (files.length >= MAX_SKILL_FILES || fs.statSync(full).size > MAX_FILE_BYTES) skipped.push(rel)
+      else files.push({ path: rel, data: fs.readFileSync(full) })
     }
   }
   if (fs.existsSync(dir)) walk(dir)
   return files.sort((a, b) => a.path.localeCompare(b.path))
 }
 
-function textFiles(dir: string): Record<string, string> {
+function textFiles(dir: string, skipped?: string[]): Record<string, string> {
   const out: Record<string, string> = {}
-  for (const file of readSkillFiles(dir)) {
+  for (const file of readSkillFiles(dir, skipped)) {
     out[file.path] = file.data.includes(0) ? '' : file.data.toString('utf-8')
   }
   return out
@@ -981,14 +1010,41 @@ function hashSkill(dir: string): string {
 }
 
 function scanSkillDir(dir: string): SafetyReport {
-  return scanFiles(Object.entries(textFiles(dir)).map(([p, content]) => ({ path: p, content })))
+  const skipped: string[] = []
+  const report = scanFiles(Object.entries(textFiles(dir, skipped)).map(([p, content]) => ({ path: p, content })))
+  if (!skipped.length) return report
+  const findings = [...report.findings, {
+    rule: 'unscanned',
+    severity: 'medium' as const,
+    message: `${skipped.length} file${skipped.length === 1 ? ' was' : 's were'} too large or too many to scan`,
+    file: skipped[0],
+    line: 0,
+    snippet: skipped.slice(0, 5).join(', '),
+  }]
+  return { ...report, findings, verdict: verdictFor(findings) }
 }
 
+// Build the new copy next to the old one and swap, so a failed copy leaves the skill untouched.
 function replaceSkillDir(source: string, dest: string) {
-  for (const entry of fs.readdirSync(dest)) {
-    if (entry !== ORIGIN_FILE) fs.rmSync(path.join(dest, entry), { recursive: true, force: true })
+  const next = `${dest}.sm-new-${process.pid}`
+  const previous = `${dest}.sm-old-${process.pid}`
+  fs.rmSync(next, { recursive: true, force: true })
+  try {
+    fs.cpSync(source, next, { recursive: true, filter: (src) => path.basename(src) !== ORIGIN_FILE })
+    if (fs.existsSync(path.join(dest, ORIGIN_FILE))) fs.copyFileSync(path.join(dest, ORIGIN_FILE), path.join(next, ORIGIN_FILE))
+    fs.renameSync(dest, previous)
+  } catch (e) {
+    fs.rmSync(next, { recursive: true, force: true })
+    throw e
   }
-  fs.cpSync(source, dest, { recursive: true })
+  try {
+    fs.renameSync(next, dest)
+  } catch (e) {
+    fs.renameSync(previous, dest)
+    fs.rmSync(next, { recursive: true, force: true })
+    throw e
+  }
+  fs.rmSync(previous, { recursive: true, force: true })
 }
 
 function getJson<T>(url: string): Promise<T | null> {
@@ -1007,27 +1063,30 @@ async function latestSha(repo: string, apiPath: string): Promise<string> {
 
 // Remote skills are downloaded once to a temp folder so they can be scanned
 // and diffed before anything is written to an agent's folder.
-const staged = new Map<string, string>()
+const staged = new Map<string, { dir: string; sha: string }>()
 
 function stageKey(owner: string, repoName: string, apiPath: string) {
   return `${owner}/${repoName}::${apiPath}`
 }
 
-async function stageRemote(owner: string, repoName: string, apiPath: string, fresh = false): Promise<string | null> {
+async function stageRemote(owner: string, repoName: string, apiPath: string, fresh = false): Promise<{ dir: string; sha: string } | null> {
   const key = stageKey(owner, repoName, apiPath)
   const existing = staged.get(key)
-  if (existing && fs.existsSync(existing) && !fresh) return existing
-  if (existing) fs.rmSync(path.dirname(existing), { recursive: true, force: true })
+  if (existing && fs.existsSync(existing.dir) && !fresh) return existing
+  if (existing) fs.rmSync(path.dirname(existing.dir), { recursive: true, force: true })
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-manager-'))
   const dest = path.join(tmp, 'skill')
+  // Read the commit before downloading so a push mid-download is reported as a later update.
+  const sha = await latestSha(`${owner}/${repoName}`, apiPath)
   const ok = await downloadDir(owner, repoName, apiPath, dest, () => {})
   if (!ok) {
     fs.rmSync(tmp, { recursive: true, force: true })
     staged.delete(key)
     return null
   }
-  staged.set(key, dest)
-  return dest
+  const copy = { dir: dest, sha }
+  staged.set(key, copy)
+  return copy
 }
 
 function parseRepo(repo: string): [string, string] | null {
@@ -1036,7 +1095,7 @@ function parseRepo(repo: string): [string, string] | null {
 }
 
 app.on('will-quit', () => {
-  for (const dir of staged.values()) fs.rmSync(path.dirname(dir), { recursive: true, force: true })
+  for (const { dir } of staged.values()) fs.rmSync(path.dirname(dir), { recursive: true, force: true })
 })
 
 // ── Safety scan ─────────────────────────────────────────────────────────────
@@ -1045,9 +1104,9 @@ ipcMain.handle('skills:scanSkill', (_e, skillPath: string) => scanSkillDir(skill
 ipcMain.handle('skills:scanRemote', async (_e, repo: string, apiPath: string) => {
   const parsed = parseRepo(repo)
   if (!parsed) return { ok: false, error: 'Invalid repo format. Use owner/repo' }
-  const dir = await stageRemote(parsed[0], parsed[1], apiPath)
-  if (!dir) return { ok: false, error: 'Could not download the skill to scan it' }
-  return { ok: true, report: scanSkillDir(dir) }
+  const copy = await stageRemote(parsed[0], parsed[1], apiPath)
+  if (!copy) return { ok: false, error: 'Could not download the skill to scan it' }
+  return { ok: true, report: scanSkillDir(copy.dir) }
 })
 
 // ── Upstream updates ────────────────────────────────────────────────────────
@@ -1063,9 +1122,9 @@ ipcMain.handle('skills:previewUpdate', async (_e, skillPath: string) => {
   const origin = readOrigin(skillPath)
   const parsed = origin && parseRepo(origin.repo)
   if (!origin || !parsed) return { ok: false, error: 'This skill was not installed from GitHub' }
-  const dir = await stageRemote(parsed[0], parsed[1], origin.path, true)
-  if (!dir) return { ok: false, error: 'Could not download the new version' }
-  return { ok: true, changes: diffFileSets(textFiles(skillPath), textFiles(dir)), safety: scanSkillDir(dir) }
+  const copy = await stageRemote(parsed[0], parsed[1], origin.path, true)
+  if (!copy) return { ok: false, error: 'Could not download the new version' }
+  return { ok: true, changes: diffFileSets(textFiles(skillPath), textFiles(copy.dir)), safety: scanSkillDir(copy.dir) }
 })
 
 ipcMain.handle('skills:applyUpdate', async (_e, skillPath: string) => {
@@ -1073,11 +1132,11 @@ ipcMain.handle('skills:applyUpdate', async (_e, skillPath: string) => {
   const parsed = origin && parseRepo(origin.repo)
   if (!origin || !parsed) return { ok: false, error: 'This skill was not installed from GitHub' }
   if (!isManagedSkillPath(skillPath)) return { ok: false, error: 'Skill is outside a known skills folder' }
-  const dir = await stageRemote(parsed[0], parsed[1], origin.path)
-  if (!dir) return { ok: false, error: 'Could not download the new version' }
+  const copy = await stageRemote(parsed[0], parsed[1], origin.path)
+  if (!copy) return { ok: false, error: 'Could not download the new version' }
   try {
-    replaceSkillDir(dir, skillPath)
-    writeOrigin(skillPath, { ...origin, sha: await latestSha(origin.repo, origin.path), installedAt: new Date().toISOString() })
+    replaceSkillDir(copy.dir, skillPath)
+    writeOrigin(skillPath, { ...origin, sha: copy.sha, installedAt: new Date().toISOString() })
     staged.delete(stageKey(parsed[0], parsed[1], origin.path))
     return { ok: true }
   } catch (e) {
@@ -1092,6 +1151,7 @@ ipcMain.handle('skills:getDrift', () =>
     tool: s.tool,
     path: s.path,
     hash: hashSkill(s.path),
+    scope: readProjects().find((p) => s.path.startsWith(p + path.sep)) ?? '',
   }))))
 )
 
@@ -1133,12 +1193,13 @@ ipcMain.handle('packs:export', async (_e, skillPaths: string[], name: string, fo
     const res = await dialog.showOpenDialog(win!, { title: 'Export skills to a folder', properties: ['openDirectory', 'createDirectory'] })
     if (res.canceled || !res.filePaths[0]) return { ok: false, canceled: true }
     const dest = path.join(res.filePaths[0], 'skills')
+    const skipped: string[] = []
     for (const skillPath of skillPaths) {
       const out = path.join(dest, path.basename(skillPath))
-      fs.rmSync(out, { recursive: true, force: true })
+      if (fs.existsSync(out)) { skipped.push(path.basename(skillPath)); continue }
       fs.cpSync(skillPath, out, { recursive: true, filter: (src) => path.basename(src) !== ORIGIN_FILE })
     }
-    return { ok: true, path: dest }
+    return { ok: true, path: dest, skipped }
   }
   const res = await dialog.showSaveDialog(win!, {
     title: 'Save skill pack',

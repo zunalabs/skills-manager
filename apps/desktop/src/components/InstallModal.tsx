@@ -101,7 +101,8 @@ export default function InstallModal({ onClose, onInstalled, defaultRepo }: Inst
   const handleInstall = async () => {
     if (selectedSkills.size === 0 || targetAgents.size === 0) return
     setScanning(true)
-    const entries = await Promise.all(Array.from(selectedSkills).map(async (dirName) => {
+    const chosen = Array.from(selectedSkills)
+    const entries = await Promise.all(chosen.map(async (dirName) => {
       const skill = discoveredSkills.find((s) => s.dirName === dirName)!
       const res = await window.skillsAPI.scanRemote(repo.trim(), skill.apiPath)
       return [dirName, res.ok && res.report ? res.report : (res.error ?? 'Scan failed')] as const
@@ -110,15 +111,15 @@ export default function InstallModal({ onClose, onInstalled, defaultRepo }: Inst
     const scanned = Object.fromEntries(entries)
     setReports(scanned)
     const allClean = entries.every(([, r]) => typeof r !== 'string' && r.verdict === 'clean')
-    if (allClean) await runInstall()
+    if (allClean) await runInstall(chosen)
     else setStage('review')
   }
 
-  const runInstall = async () => {
+  const runInstall = async (dirNames: string[]) => {
     setStage('installing')
     setProgress([])
     setResult(null)
-    const skillsToInstall = Array.from(selectedSkills).map(dirName => {
+    const skillsToInstall = dirNames.map(dirName => {
       const skill = discoveredSkills.find(s => s.dirName === dirName)
       return { dirName, apiPath: skill!.apiPath }
     })
@@ -381,7 +382,7 @@ export default function InstallModal({ onClose, onInstalled, defaultRepo }: Inst
                   Back
                 </button>
                 <button
-                  onClick={runInstall}
+                  onClick={() => runInstall(Object.keys(reports))}
                   className="text-xs px-3 py-1.5 rounded font-medium bg-black text-white hover:bg-zinc-800 transition-colors flex items-center gap-1.5 border border-zinc-700"
                 >
                   <Download className="w-3 h-3" />

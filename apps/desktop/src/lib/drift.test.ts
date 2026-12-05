@@ -15,3 +15,16 @@ describe('findDrift', () => {
     expect(groups[0].copies.map((c) => c.tool)).toEqual(['Claude Code', 'Cursor', 'Codex'])
   })
 })
+
+describe('findDrift scopes', () => {
+  it('does not compare same-named skills from different projects', () => {
+    const copies = [
+      { dirName: 'deploy', tool: 'Claude Code · api', path: '/p/api/.claude/skills/deploy', hash: 'a', scope: '/p/api' },
+      { dirName: 'deploy', tool: 'Claude Code · web', path: '/p/web/.claude/skills/deploy', hash: 'b', scope: '/p/web' },
+      { dirName: 'deploy', tool: 'Cursor · web', path: '/p/web/.cursor/skills/deploy', hash: 'c', scope: '/p/web' },
+    ]
+    const groups = findDrift(copies)
+    expect(groups).toHaveLength(1)
+    expect(groups[0].copies.map((c) => c.tool)).toEqual(['Claude Code · web', 'Cursor · web'])
+  })
+})

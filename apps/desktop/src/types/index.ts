@@ -127,7 +127,7 @@ declare global {
       addProject: () => Promise<string[]>
       removeProject: (project: string) => Promise<string[]>
       // Packs
-      exportPack: (skillPaths: string[], name: string, format: 'file' | 'folder') => Promise<{ ok: boolean; canceled?: boolean; path?: string }>
+      exportPack: (skillPaths: string[], name: string, format: 'file' | 'folder') => Promise<{ ok: boolean; canceled?: boolean; path?: string; skipped?: string[] }>
       openPack: () => Promise<PackSummary>
       installPack: (skillNames: string[], targets: string[]) => Promise<{ ok: boolean; installed: string[]; skipped?: string[]; error?: string }>
       // File watching
