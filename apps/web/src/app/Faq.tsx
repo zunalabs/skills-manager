@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 
-const items = [
+const getItems = (macAvailable: boolean) => [
   {
     q: 'What are skills?',
     a: (
@@ -33,11 +33,14 @@ const items = [
   },
   {
     q: 'Does it work on macOS?',
-    a: 'The app is being prepared for macOS. A public Mac download will follow after the build is signed and notarized for Apple Gatekeeper. Windows and Linux are available now.',
+    a: macAvailable
+      ? 'Yes. Download the Apple Silicon or Intel build from this page. If macOS blocks the first launch, open System Settings → Privacy & Security and click "Open Anyway".'
+      : 'A macOS build is on the way. The download button will appear here as soon as the release is published. Windows and Linux are available now.',
   },
 ]
 
-export default function Faq() {
+export default function Faq({ macAvailable = false }: { macAvailable?: boolean }) {
+  const items = getItems(macAvailable)
   const [open, setOpen] = useState<number | null>(null)
 
   return (
