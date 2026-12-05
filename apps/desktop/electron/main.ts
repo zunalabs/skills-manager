@@ -1146,15 +1146,17 @@ ipcMain.handle('skills:applyUpdate', async (_e, skillPath: string) => {
 })
 
 // ── Drift between agents ────────────────────────────────────────────────────
-ipcMain.handle('skills:getDrift', () =>
-  findDrift(scanAllTools().flatMap((t) => t.skills.map((s) => ({
+ipcMain.handle('skills:getDrift', () => {
+  const projects = readProjects()
+  return findDrift(scanAllTools().flatMap((t) => t.skills.map((s) => ({
     dirName: path.basename(s.path),
     tool: s.tool,
     path: s.path,
     hash: hashSkill(s.path),
-    scope: readProjects().find((p) => s.path.startsWith(p + path.sep)) ?? '',
+    // Only skills in a project's own skill folders belong to that project.
+    scope: projects.find((p) => Object.values(PROJECT_SKILL_DIRS).some((d) => path.dirname(s.path) === path.join(p, d))) ?? '',
   }))))
-)
+})
 
 ipcMain.handle('skills:compare', (_e, fromPath: string, toPath: string) =>
   diffFileSets(textFiles(fromPath), textFiles(toPath))
