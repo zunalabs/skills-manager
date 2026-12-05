@@ -56,7 +56,7 @@ export default function NewSkillModal({ existing, onClose, onCreated }: NewSkill
     <RadixDialog.Root open onOpenChange={(open) => !open && onClose()}>
       <RadixDialog.Portal>
         <RadixDialog.Overlay className="app-overlay fixed inset-0 z-50" />
-        <RadixDialog.Content className="app-dialog install-dialog packs-dialog fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 border p-5">
+        <RadixDialog.Content className="app-dialog install-dialog packs-dialog fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 border p-5 max-h-[90vh] overflow-y-auto">
           <div className="flex items-center justify-between mb-1">
             <RadixDialog.Title className="font-heading text-sm text-zinc-100">New skill</RadixDialog.Title>
             <RadixDialog.Close asChild><button aria-label="Close" className="text-zinc-500 hover:text-zinc-200"><X size={15} /></button></RadixDialog.Close>
