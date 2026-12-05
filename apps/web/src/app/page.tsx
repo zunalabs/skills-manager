@@ -755,6 +755,18 @@ export default function Home() {
                 Join our Discord
               </a>
             </p>
+            <p className="text-center text-xs text-[#555] mt-2">
+              Skills Manager is free and built by one person.{' '}
+              <a
+                href="https://github.com/sponsors/evergreenx"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#858585] hover:text-white transition-colors underline"
+              >
+                Sponsor the project
+              </a>{' '}
+              to keep updates coming.
+            </p>
           </ScrollReveal>
         </div>
       </section>
