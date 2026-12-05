@@ -1195,7 +1195,8 @@ function resolvesInside(dir: string, root: string): boolean {
   while (!fs.existsSync(existing) && path.dirname(existing) !== existing) existing = path.dirname(existing)
   const real = fs.realpathSync(existing)
   const realRoot = fs.realpathSync(root)
-  return real === realRoot || real.startsWith(realRoot + path.sep)
+  const rel = path.relative(realRoot, real)
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))
 }
 
 ipcMain.handle('skills:create', (_e, dirName: string, content: string, agents: string[]) => {
