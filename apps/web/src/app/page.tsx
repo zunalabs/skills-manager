@@ -148,6 +148,17 @@ const features = [
     description:
       'Start a new skill from a template and add it to any agent in one step. Frontmatter is checked as you type against the Agent Skills format used by Claude Code, Cursor and Codex.',
   },
+  {
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden>
+        <rect x="2.5" y="3.5" width="15" height="13" rx="2" stroke="currentColor" strokeWidth="1.5" />
+        <path d="m6 8 2.5 2L6 12M10.5 12.5H14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+    title: 'CLI companion',
+    description:
+      'Prefer the terminal? sm install owner/repo --agents claude,cursor runs the same safety scan and installs into each agent.',
+  },
 ]
 
 const GITHUB_URL = 'https://github.com/zunalabs/skills-manager'
@@ -589,7 +600,11 @@ export default function Home() {
               style={{ background: 'rgba(255,255,255,0.06)' }}
             >
               {features.map((f, i) => (
-                <ScrollReveal key={f.title} delay={i * 80}>
+                <ScrollReveal
+                  key={f.title}
+                  delay={(i % 2) * 80}
+                  className={features.length % 2 === 1 && i === features.length - 1 ? 'sm:col-span-2' : undefined}
+                >
                   <CardSpotlight
                     className="p-8 group h-full"
                     style={{ background: '#0a0908' }}
