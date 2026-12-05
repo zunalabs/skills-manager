@@ -1204,13 +1204,13 @@ ipcMain.handle('skills:create', (_e, dirName: string, content: string, agents: s
   const created: string[] = []
   const skipped: string[] = []
   const projects = readProjects()
-  for (const agent of agents) {
-    const project = targets[agent] && projects.find((p) => Object.values(PROJECT_SKILL_DIRS).some((rel) => path.join(p, rel) === targets[agent]))
-    if (project && !resolvesInside(path.join(targets[agent], dirName), project)) {
-      return { ok: false, error: `${agent}: the skills folder links outside ${project}`, created, skipped }
-    }
-  }
   try {
+    for (const agent of agents) {
+      const project = targets[agent] && projects.find((p) => Object.values(PROJECT_SKILL_DIRS).some((rel) => path.join(p, rel) === targets[agent]))
+      if (project && !resolvesInside(path.join(targets[agent], dirName), project)) {
+        return { ok: false, error: `${agent}: the skills folder links outside ${project}`, created, skipped }
+      }
+    }
     for (const agent of agents) {
       const base = targets[agent]
       if (!base) continue
