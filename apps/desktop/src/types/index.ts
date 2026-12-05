@@ -121,6 +121,7 @@ declare global {
       compareSkills: (fromPath: string, toPath: string) => Promise<FileChange[]>
       syncSkill: (sourcePath: string, targetPaths: string[]) => Promise<{ ok: boolean; synced: string[] }>
       readSkillMd: (skillPath: string) => Promise<string>
+      createSkill: (dirName: string, content: string, agents: string[]) => Promise<{ ok: boolean; error?: string; created: string[]; skipped: string[] }>
       writeSkillMd: (skillPath: string, content: string) => Promise<{ ok: boolean; error?: string }>
       // Projects
       listProjects: () => Promise<string[]>

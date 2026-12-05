@@ -14,9 +14,10 @@ interface SkillDetailProps {
   requireConfirmDelete?: boolean
   showVersionBadge?: boolean
   driftGroup?: DriftGroup
+  openInEditor?: boolean
 }
 
-export default function SkillDetail({ skill, onDelete, isFavourite, onToggleFavourite, requireConfirmDelete = true, showVersionBadge = true, driftGroup }: SkillDetailProps) {
+export default function SkillDetail({ skill, onDelete, isFavourite, onToggleFavourite, requireConfirmDelete = true, showVersionBadge = true, driftGroup, openInEditor = false }: SkillDetailProps) {
   const [readme, setReadme] = useState('')
   const [templates, setTemplates] = useState<string[]>([])
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null)
@@ -34,7 +35,7 @@ export default function SkillDetail({ skill, onDelete, isFavourite, onToggleFavo
     setTemplates([])
     setSelectedTemplate(null)
     setTemplateContent('')
-    setActiveTab('readme')
+    setActiveTab(openInEditor ? 'edit' : 'readme')
     setConfirmDelete(false)
     setShowCopyPanel(false)
     setCopyStatus({})

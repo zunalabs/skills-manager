@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Compass, Heart, Library, MessageSquare, Package, Plus, Settings2, X } from 'lucide-react'
+import { Compass, FilePlus2, Heart, Library, MessageSquare, Package, Plus, Settings2, X } from 'lucide-react'
 import { APP_VERSION } from '../lib/appVersion'
 import { dismissSupport, recordLaunch, shouldShowSupport, supportDismissedAt } from '../lib/supportPrompt'
 
@@ -20,6 +20,7 @@ interface AppNavProps {
   view: 'skills' | 'discover'
   onViewChange: (view: 'skills' | 'discover') => void
   onInstall: () => void
+  onNewSkill: () => void
   onSettings: () => void
   onFeedback: () => void
   onPacks: () => void
@@ -27,7 +28,7 @@ interface AppNavProps {
 }
 
 export default function AppNav({
-  view, onViewChange, onInstall, onSettings, onFeedback, onPacks, totalSkills,
+  view, onViewChange, onInstall, onNewSkill, onSettings, onFeedback, onPacks, totalSkills,
 }: AppNavProps) {
   const openUrl = (url: string) => window.skillsAPI.openExternal(url)
   const [showSupport, setShowSupport] = useState(() => {
@@ -50,6 +51,7 @@ export default function AppNav({
       </div>
 
       <button className="nav-install" onClick={onInstall}><Plus size={15} /> Add skill</button>
+      <button className="nav-new" onClick={onNewSkill}><FilePlus2 size={14} /> New skill</button>
 
       <nav className="app-nav-links" aria-label="Main navigation">
         <button className={view === 'skills' ? 'active' : ''} onClick={() => onViewChange('skills')}>

@@ -575,6 +575,13 @@ html.light .app-switch > span { background: #fff !important; }
 .app-nav-brand strong { overflow: hidden; color: var(--ink); font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .app-nav-brand span { color: var(--faint); font-size: 8px; text-transform: uppercase; letter-spacing: .08em; }
 .nav-install { height: 33px; display: flex; align-items: center; justify-content: center; gap: 7px; margin: 13px 2px 12px; border: 1px solid var(--line-strong); border-radius: 7px; color: var(--ink); background: var(--panel); box-shadow: 0 1px 2px var(--shadow); font-size: 10px; font-weight: 600; cursor: pointer; transition: background .15s, border-color .15s, transform .15s; }
+.nav-new { height: 29px; display: flex; align-items: center; justify-content: center; gap: 7px; margin: -6px 2px 12px; border: 1px dashed var(--line-strong); border-radius: 7px; color: var(--muted); background: transparent; font-size: 10px; font-weight: 600; cursor: pointer; transition: color .15s, border-color .15s; }
+.nav-new:hover { color: var(--ink); border-color: color-mix(in srgb, var(--line-strong) 70%, var(--ink)); }
+.new-skill-hint { margin-top: 5px; font-size: 10px; color: var(--muted); }
+.new-skill-hint code { font-family: 'Cascadia Code', 'SFMono-Regular', Consolas, monospace; color: var(--ink); }
+.new-skill-warn { color: #d4a72c; }
+.new-skill-description { resize: vertical; font-family: inherit; line-height: 1.45; }
+.new-skill-issues { margin: 0; padding-left: 16px; font-size: 11px; color: #f87171; list-style: disc; }
 .nav-install:hover { background: var(--panel-raised); border-color: color-mix(in srgb, var(--line-strong) 70%, var(--ink)); transform: translateY(-1px); }
 .app-nav-links { display: flex; flex-direction: column; gap: 2px; }
 .app-nav-label { padding: 9px 9px 5px; color: var(--faint); font-size: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; }
@@ -700,7 +707,7 @@ html.light .app-dialog { box-shadow: 0 24px 70px rgba(30,30,25,.16) !important; 
   .app-nav { width: 58px; padding-inline: 8px; }
   .app-nav-brand { padding: 0 5px; }
   .app-nav-brand > div:last-child, .app-nav-label, .app-nav-links button span, .app-nav-links button small, .app-nav-footer button span, .nav-version, .app-nav-footer .support-card { display: none; }
-  .nav-install { width: 36px; padding: 0; margin-inline: 3px; font-size: 0; }
+  .nav-install, .nav-new { width: 36px; padding: 0; margin-inline: 3px; font-size: 0; }
   .app-nav-links button, .app-nav-footer button { justify-content: center; padding: 0; }
 }
 

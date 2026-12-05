@@ -53,6 +53,18 @@ test.describe('Skill safety, drift and editing', () => {
     await expect(window.getByText('name may only use lowercase letters, numbers and single hyphens')).toBeVisible()
   })
 
+  test('creates a new skill and opens it in the editor', async () => {
+    await window.getByRole('button', { name: 'New skill' }).click()
+    const dialog = window.getByRole('dialog')
+    await dialog.getByLabel('Skill name').fill('Review Pull Requests')
+    await expect(dialog.getByText('review-pull-requests')).toBeVisible()
+    const create = dialog.getByRole('button', { name: 'Create and edit' })
+    await expect(create).toBeDisabled()
+    await dialog.getByLabel('When to use it').fill('Use when reviewing a pull request.')
+    await create.click()
+    await expect(window.getByRole('main').getByLabel('SKILL.md')).toHaveValue(/name: review-pull-requests/)
+  })
+
   test('opens the skill packs dialog', async () => {
     await window.getByRole('button', { name: 'Skill packs' }).click()
     await expect(window.getByRole('dialog')).toContainText('Share a set of skills')

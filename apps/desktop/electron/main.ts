@@ -13,6 +13,7 @@ import { sanitizeTelemetryEvent } from '../src/lib/telemetryPolicy'
 import { scanFiles, verdictFor, type SafetyReport } from '../src/lib/safetyScan'
 import { diffFileSets } from '../src/lib/diff'
 import { findDrift } from '../src/lib/drift'
+import { NAME_PATTERN } from '../src/lib/frontmatter'
 import { PACK_FORMAT, PACK_EXTENSION, parsePack, type SkillPack } from '../src/lib/skillPack'
 
 const APTABASE_APP_KEY = 'A-US-2773624305'
@@ -1184,6 +1185,27 @@ ipcMain.handle('skills:writeSkillMd', (_e, skillPath: string, content: string) =
     return { ok: true }
   } catch (e) {
     return { ok: false, error: String(e) }
+  }
+})
+
+ipcMain.handle('skills:create', (_e, dirName: string, content: string, agents: string[]) => {
+  if (!NAME_PATTERN.test(dirName) || dirName.length > 64) return { ok: false, error: 'Invalid skill name', created: [], skipped: [] }
+  const targets = allTargets()
+  const created: string[] = []
+  const skipped: string[] = []
+  try {
+    for (const agent of agents) {
+      const base = targets[agent]
+      if (!base) continue
+      const dest = path.join(base, dirName)
+      if (fs.existsSync(dest)) { skipped.push(agent); continue }
+      fs.mkdirSync(dest, { recursive: true })
+      fs.writeFileSync(path.join(dest, 'SKILL.md'), content, 'utf-8')
+      created.push(dest)
+    }
+    return { ok: true, created, skipped }
+  } catch (e) {
+    return { ok: false, error: String(e), created, skipped }
   }
 })
 
