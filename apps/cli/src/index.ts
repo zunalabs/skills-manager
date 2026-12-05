@@ -65,6 +65,7 @@ async function install(repoArg: string | undefined, flags: Record<string, string
 
   const { paths } = await listRepoFiles(ref)
   let skills = findSkills(paths, ref.repo, ref.subpath)
+  if (flags.skill === true) throw new Error('Give skill names after --skill, e.g. --skill pdf,docx')
   if (typeof flags.skill === 'string') {
     const wanted = flags.skill.split(',').map((s) => s.trim())
     const missing = wanted.filter((w) => !skills.some((s) => s.dirName === w))
