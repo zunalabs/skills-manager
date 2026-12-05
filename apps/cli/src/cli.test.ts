@@ -23,8 +23,8 @@ describe('parseArgs', () => {
 
 describe('parseRepo', () => {
   it('accepts short names and GitHub URLs', () => {
-    expect(parseRepo('anthropics/skills')).toEqual({ owner: 'anthropics', repo: 'skills', subpath: '' })
-    expect(parseRepo('https://github.com/anthropics/skills/tree/main/skills/pdf')).toEqual({ owner: 'anthropics', repo: 'skills', subpath: 'skills/pdf' })
+    expect(parseRepo('anthropics/skills')).toEqual({ owner: 'anthropics', repo: 'skills', subpath: '', revision: 'HEAD' })
+    expect(parseRepo('https://github.com/anthropics/skills/tree/v1.2/skills/pdf')).toEqual({ owner: 'anthropics', repo: 'skills', subpath: 'skills/pdf', revision: 'v1.2' })
     expect(parseRepo('not a repo')).toBeNull()
   })
 })

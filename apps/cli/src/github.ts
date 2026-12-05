@@ -8,6 +8,8 @@ export interface RepoRef {
   owner: string
   repo: string
   subpath: string
+  // Branch, tag or commit from a /tree/ or /blob/ link; HEAD otherwise.
+  revision: string
 }
 
 export function parseRepo(input: string): RepoRef | null {
@@ -17,8 +19,10 @@ export function parseRepo(input: string): RepoRef | null {
     .replace(/\/$/, '')
   const [owner, repo, ...rest] = cleaned.split('/')
   if (!owner || !repo || !/^[\w.-]+$/.test(owner) || !/^[\w.-]+$/.test(repo)) return null
-  const subpath = (rest[0] === 'tree' || rest[0] === 'blob' ? rest.slice(2) : rest).join('/')
-  return { owner, repo, subpath }
+  const linked = (rest[0] === 'tree' || rest[0] === 'blob') && rest[1]
+  const revision = linked ? rest[1] : 'HEAD'
+  const subpath = (linked ? rest.slice(2) : rest).join('/')
+  return { owner, repo, subpath, revision }
 }
 
 // Mirrors discoverSkills in the desktop app: every folder holding a SKILL.md is a skill.
@@ -53,7 +57,7 @@ function headers(): Record<string, string> {
 }
 
 export async function listRepoFiles(ref: RepoRef): Promise<{ sha: string; paths: string[] }> {
-  const res = await fetch(`https://api.github.com/repos/${ref.owner}/${ref.repo}/git/trees/HEAD?recursive=1`, { headers: headers() })
+  const res = await fetch(`https://api.github.com/repos/${ref.owner}/${ref.repo}/git/trees/${encodeURIComponent(ref.revision)}?recursive=1`, { headers: headers() })
   const body = await res.json() as { sha?: string; tree?: Array<{ path: string; type: string }>; message?: string }
   if (!res.ok || !body.tree) {
     const hint = res.status === 403 ? ' (GitHub rate limit; set GITHUB_TOKEN to raise it)' : ''
@@ -65,7 +69,7 @@ export async function listRepoFiles(ref: RepoRef): Promise<{ sha: string; paths:
 export async function latestCommit(ref: RepoRef, skillPath: string): Promise<string> {
   const query = skillPath ? `&path=${encodeURIComponent(skillPath)}` : ''
   try {
-    const res = await fetch(`https://api.github.com/repos/${ref.owner}/${ref.repo}/commits?per_page=1${query}`, { headers: headers() })
+    const res = await fetch(`https://api.github.com/repos/${ref.owner}/${ref.repo}/commits?per_page=1&sha=${encodeURIComponent(ref.revision)}${query}`, { headers: headers() })
     const commits = await res.json() as Array<{ sha?: string }>
     return Array.isArray(commits) ? commits[0]?.sha ?? '' : ''
   } catch {
@@ -74,7 +78,7 @@ export async function latestCommit(ref: RepoRef, skillPath: string): Promise<str
 }
 
 export async function downloadFile(ref: RepoRef, filePath: string): Promise<Buffer> {
-  const url = `https://raw.githubusercontent.com/${ref.owner}/${ref.repo}/HEAD/${filePath.split('/').map(encodeURIComponent).join('/')}`
+  const url = `https://raw.githubusercontent.com/${ref.owner}/${ref.repo}/${encodeURIComponent(ref.revision)}/${filePath.split('/').map(encodeURIComponent).join('/')}`
   const res = await fetch(url, { headers: { 'User-Agent': 'skills-manager-cli' } })
   if (!res.ok) throw new Error(`Could not download ${filePath} (${res.status})`)
   return Buffer.from(await res.arrayBuffer())
