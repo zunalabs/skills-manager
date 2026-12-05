@@ -106,7 +106,7 @@ async function install(repoArg: string | undefined, flags: Record<string, string
     for (const agent of targets) {
       const dest = path.join(agent.dir, skill.dirName)
       if (fs.lstatSync(dest, { throwIfNoEntry: false })?.isSymbolicLink()) { console.log(dim(`  ${agent.name}: ${skill.dirName} is a link, skipped`)); continue }
-      const origin = { repo: `${ref.owner}/${ref.repo}`, path: skill.path, sha, installedAt: new Date().toISOString() }
+      const origin = { repo: `${ref.owner}/${ref.repo}`, path: skill.path, sha, ...(ref.revision !== 'HEAD' && { ref: ref.revision }), installedAt: new Date().toISOString() }
       if (fs.existsSync(dest)) {
         if (!flags.force) { console.log(dim(`  ${agent.name}: already installed (use --force to replace)`)); continue }
         replaceSkill(dest, files, origin)

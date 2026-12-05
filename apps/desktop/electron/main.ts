@@ -575,10 +575,11 @@ function downloadDir(
   repoName: string,
   apiPath: string,
   localDestDir: string,
-  onProgress: (msg: string) => void
+  onProgress: (msg: string) => void,
+  ref?: string
 ): Promise<boolean> {
   return new Promise((resolve) => {
-    const url = `https://api.github.com/repos/${owner}/${repoName}/contents/${apiPath}`
+    const url = `https://api.github.com/repos/${owner}/${repoName}/contents/${apiPath}${ref ? `?ref=${encodeURIComponent(ref)}` : ''}`
     httpsGet(url, (raw) => {
       let items: Array<{ name: string; type: string; download_url: string | null; path: string }> = []
       try {
@@ -623,7 +624,7 @@ function downloadDir(
       }
 
       for (const dir of dirs) {
-        downloadDir(owner, repoName, dir.path, path.join(localDestDir, dir.name), onProgress)
+        downloadDir(owner, repoName, dir.path, path.join(localDestDir, dir.name), onProgress, ref)
           .then((ok) => done(ok))
       }
     }, (err) => {
@@ -959,6 +960,8 @@ interface SkillOrigin {
   repo: string
   path: string
   sha: string
+  // Branch, tag or commit the skill was installed from; the default branch when absent.
+  ref?: string
   installedAt: string
 }
 
@@ -1057,8 +1060,8 @@ function getJson<T>(url: string): Promise<T | null> {
   })
 }
 
-async function latestSha(repo: string, apiPath: string): Promise<string> {
-  const query = apiPath ? `&path=${encodeURIComponent(apiPath)}` : ''
+async function latestSha(repo: string, apiPath: string, ref?: string): Promise<string> {
+  const query = (apiPath ? `&path=${encodeURIComponent(apiPath)}` : '') + (ref ? `&sha=${encodeURIComponent(ref)}` : '')
   const commits = await getJson<Array<{ sha?: string }>>(`https://api.github.com/repos/${repo}/commits?per_page=1${query}`)
   return Array.isArray(commits) && typeof commits[0]?.sha === 'string' ? commits[0].sha : ''
 }
@@ -1067,20 +1070,20 @@ async function latestSha(repo: string, apiPath: string): Promise<string> {
 // and diffed before anything is written to an agent's folder.
 const staged = new Map<string, { dir: string; sha: string }>()
 
-function stageKey(owner: string, repoName: string, apiPath: string) {
-  return `${owner}/${repoName}::${apiPath}`
+function stageKey(owner: string, repoName: string, apiPath: string, ref = '') {
+  return `${owner}/${repoName}@${ref}::${apiPath}`
 }
 
-async function stageRemote(owner: string, repoName: string, apiPath: string, fresh = false): Promise<{ dir: string; sha: string } | null> {
-  const key = stageKey(owner, repoName, apiPath)
+async function stageRemote(owner: string, repoName: string, apiPath: string, fresh = false, ref?: string): Promise<{ dir: string; sha: string } | null> {
+  const key = stageKey(owner, repoName, apiPath, ref)
   const existing = staged.get(key)
   if (existing && fs.existsSync(existing.dir) && !fresh) return existing
   if (existing) fs.rmSync(path.dirname(existing.dir), { recursive: true, force: true })
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'skills-manager-'))
   const dest = path.join(tmp, 'skill')
   // Read the commit before downloading so a push mid-download is reported as a later update.
-  const sha = await latestSha(`${owner}/${repoName}`, apiPath)
-  const ok = await downloadDir(owner, repoName, apiPath, dest, () => {})
+  const sha = await latestSha(`${owner}/${repoName}`, apiPath, ref)
+  const ok = await downloadDir(owner, repoName, apiPath, dest, () => {}, ref)
   if (!ok) {
     fs.rmSync(tmp, { recursive: true, force: true })
     staged.delete(key)
@@ -1115,7 +1118,7 @@ ipcMain.handle('skills:scanRemote', async (_e, repo: string, apiPath: string) =>
 ipcMain.handle('skills:checkUpdate', async (_e, skillPath: string) => {
   const origin = readOrigin(skillPath)
   if (!origin) return { tracked: false }
-  const sha = await latestSha(origin.repo, origin.path)
+  const sha = await latestSha(origin.repo, origin.path, origin.ref)
   if (!sha) return { tracked: true, repo: origin.repo, error: 'Could not reach GitHub' }
   return { tracked: true, repo: origin.repo, hasUpdate: sha !== origin.sha, latestSha: sha }
 })
@@ -1124,7 +1127,7 @@ ipcMain.handle('skills:previewUpdate', async (_e, skillPath: string) => {
   const origin = readOrigin(skillPath)
   const parsed = origin && parseRepo(origin.repo)
   if (!origin || !parsed) return { ok: false, error: 'This skill was not installed from GitHub' }
-  const copy = await stageRemote(parsed[0], parsed[1], origin.path, true)
+  const copy = await stageRemote(parsed[0], parsed[1], origin.path, true, origin.ref)
   if (!copy) return { ok: false, error: 'Could not download the new version' }
   return { ok: true, changes: diffFileSets(textFiles(skillPath), textFiles(copy.dir)), safety: scanSkillDir(copy.dir) }
 })
@@ -1134,12 +1137,12 @@ ipcMain.handle('skills:applyUpdate', async (_e, skillPath: string) => {
   const parsed = origin && parseRepo(origin.repo)
   if (!origin || !parsed) return { ok: false, error: 'This skill was not installed from GitHub' }
   if (!isManagedSkillPath(skillPath)) return { ok: false, error: 'Skill is outside a known skills folder' }
-  const copy = await stageRemote(parsed[0], parsed[1], origin.path)
+  const copy = await stageRemote(parsed[0], parsed[1], origin.path, false, origin.ref)
   if (!copy) return { ok: false, error: 'Could not download the new version' }
   try {
     replaceSkillDir(copy.dir, skillPath)
     writeOrigin(skillPath, { ...origin, sha: copy.sha, installedAt: new Date().toISOString() })
-    staged.delete(stageKey(parsed[0], parsed[1], origin.path))
+    staged.delete(stageKey(parsed[0], parsed[1], origin.path, origin.ref))
     return { ok: true }
   } catch (e) {
     return { ok: false, error: String(e) }
