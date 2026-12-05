@@ -2,7 +2,7 @@
 
 A universal desktop app for managing AI agent skills across all major coding agents.
 
-Windows and Linux are available now. A signed and notarized macOS build is in preparation.
+Available for Windows, macOS (Apple Silicon and Intel), and Linux.
 
 ## Apps
 
