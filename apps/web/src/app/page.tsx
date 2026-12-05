@@ -84,7 +84,34 @@ const features = [
   },
 ]
 
+const GITHUB_URL = 'https://github.com/zunalabs/skills-manager'
+const DISCORD_URL = 'https://discord.gg/5buvs6Td8D'
+const HN_THREAD_URL = 'https://news.ycombinator.com/item?id=47423910'
+const PRODUCT_HUNT_URL = 'https://www.producthunt.com/products/ai-skills-manager'
+// Set to true once macOS builds are signed with a Developer ID and notarized.
+const MAC_NOTARIZED = false
+
 type DetectedOS = 'windows' | 'linux' | 'mac' | null
+type Platform = 'windows' | 'linux' | 'mac'
+type MacArch = 'arm64' | 'x64'
+
+async function detectMacArch(): Promise<MacArch> {
+  const uaData = (navigator as Navigator & {
+    userAgentData?: { getHighEntropyValues?: (hints: string[]) => Promise<{ architecture?: string }> }
+  }).userAgentData
+  try {
+    const { architecture } = (await uaData?.getHighEntropyValues?.(['architecture'])) ?? {}
+    if (architecture === 'x86') return 'x64'
+    if (architecture === 'arm') return 'arm64'
+  } catch {}
+  try {
+    const gl = document.createElement('canvas').getContext('webgl')
+    const info = gl?.getExtension('WEBGL_debug_renderer_info')
+    const renderer = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''
+    if (/intel|amd|radeon/i.test(renderer)) return 'x64'
+  } catch {}
+  return 'arm64'
+}
 
 function WindowsIcon({ size = 14 }: { size?: number }) {
   return (
@@ -94,58 +121,126 @@ function WindowsIcon({ size = 14 }: { size?: number }) {
   )
 }
 
-function DownloadOptions({ detectedOS }: { detectedOS: DetectedOS }) {
-  const primary = detectedOS === 'linux' ? 'linux' : 'windows'
-  const linkClass = 'inline-flex items-center gap-2 text-sm font-semibold px-6 py-3 rounded-full transition-colors'
+function AppleIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 384 512" fill="currentColor" aria-hidden>
+      <path d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z" />
+    </svg>
+  )
+}
+
+const PLATFORM_LABEL: Record<Platform, string> = { windows: 'Windows', linux: 'Linux', mac: 'Mac' }
+
+function PlatformIcon({ platform }: { platform: Platform }) {
+  if (platform === 'mac') return <AppleIcon />
+  if (platform === 'linux') return <Image src="/linux.svg" alt="" width={14} height={14} />
+  return <WindowsIcon />
+}
+
+function platformOrder(detectedOS: DetectedOS): Platform[] {
+  if (detectedOS === 'mac') return ['mac', 'windows', 'linux']
+  if (detectedOS === 'linux') return ['linux', 'windows', 'mac']
+  return ['windows', 'linux', 'mac']
+}
+
+function downloadHref(platform: Platform, macArch: MacArch) {
+  return `/api/download?platform=${platform === 'mac' ? `mac-${macArch}` : platform}`
+}
+
+const linkClass = 'inline-flex items-center gap-2 text-sm font-semibold px-6 py-3 rounded-full transition-colors'
+const primaryClass = 'bg-white text-black hover:bg-neutral-100'
+const secondaryClass = 'text-[#858585] border border-[rgba(255,255,255,0.12)] hover:border-[rgba(255,255,255,0.3)] hover:text-white'
+
+function DownloadOptions({ detectedOS, macAvailable, macArch, center = false }: { detectedOS: DetectedOS; macAvailable: boolean; macArch: MacArch; center?: boolean }) {
+  const platforms = platformOrder(detectedOS).filter((p) => p !== 'mac' || macAvailable)
+  const macPending = detectedOS === 'mac' && !macAvailable
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-3">
-      {detectedOS === 'mac' && (
-        <span className={`${linkClass} bg-white text-black`}>
-          macOS release in preparation
+    <div className={`flex flex-wrap items-center gap-3 ${center ? 'justify-center' : 'justify-center md:justify-start'}`}>
+      {macPending && (
+        <span className={`${linkClass} ${secondaryClass} cursor-default`}>
+          <AppleIcon />
+          Mac version coming soon
         </span>
       )}
-      <a
-        href={`/api/download?platform=${primary}`}
-        className={`${linkClass} ${detectedOS === 'mac' ? 'text-[#858585] border border-[rgba(255,255,255,0.12)] hover:text-white' : 'bg-white text-black hover:bg-neutral-100'}`}
-      >
-        {primary === 'linux' ? <Image src="/linux.svg" alt="Linux" width={14} height={14} /> : <WindowsIcon />}
-        Download for {primary === 'linux' ? 'Linux' : 'Windows'}
-      </a>
-      <a
-        href={`/api/download?platform=${primary === 'linux' ? 'windows' : 'linux'}`}
-        className={`${linkClass} text-[#858585] border border-[rgba(255,255,255,0.12)] hover:border-[rgba(255,255,255,0.3)] hover:text-white`}
-      >
-        {primary === 'linux' ? <WindowsIcon /> : <Image src="/linux.svg" alt="Linux" width={14} height={14} />}
-        Download for {primary === 'linux' ? 'Windows' : 'Linux'}
-      </a>
+      {platforms.map((platform, i) => (
+        <a
+          key={platform}
+          href={downloadHref(platform, macArch)}
+          className={`${linkClass} ${i === 0 && !macPending ? primaryClass : secondaryClass}`}
+        >
+          <PlatformIcon platform={platform} />
+          Download for {PLATFORM_LABEL[platform]}
+        </a>
+      ))}
     </div>
+  )
+}
+
+const tipLinkClass = 'underline hover:text-white transition-colors'
+
+function DownloadTip({ detectedOS, macAvailable, macArch }: { detectedOS: DetectedOS; macAvailable: boolean; macArch: MacArch }) {
+  if (detectedOS === 'mac') {
+    if (!macAvailable) return <p className="text-xs text-[#555]">Windows and Linux are available now.</p>
+    const other: MacArch = macArch === 'arm64' ? 'x64' : 'arm64'
+    return (
+      <p className="text-xs text-[#555]">
+        {!MAC_NOTARIZED && <>First launch blocked? System Settings → Privacy &amp; Security → &ldquo;Open Anyway&rdquo;. </>}
+        <a href={downloadHref('mac', other)} className={tipLinkClass}>
+          {other === 'x64' ? 'Intel Mac?' : 'Apple Silicon Mac?'}
+        </a>
+      </p>
+    )
+  }
+  if (detectedOS === 'linux') {
+    return (
+      <p className="text-xs text-[#555]">
+        Prefer a .deb? <a href="/api/download?platform=linux-deb" className={tipLinkClass}>Download the .deb package</a>.
+      </p>
+    )
+  }
+  return (
+    <p className="text-xs text-[#555]">
+      Windows SmartScreen? &ldquo;More info&rdquo; → &ldquo;Run anyway&rdquo;.{' '}
+      <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className={tipLinkClass}>Source is public.</a>
+    </p>
   )
 }
 
 export default function Home() {
   const [downloads, setDownloads] = useState<number | null>(null)
+  const [stars, setStars] = useState<number | null>(null)
+  const [macAvailable, setMacAvailable] = useState(false)
   const [detectedOS, setDetectedOS] = useState<DetectedOS>(null)
+  const [macArch, setMacArch] = useState<MacArch>('arm64')
 
   useEffect(() => {
     fetch('/api/downloads')
       .then((r) => r.json())
-      .then((d) => setDownloads(d.total))
+      .then((d) => {
+        setDownloads(d.total)
+        setStars(d.stars ?? null)
+        setMacAvailable(Boolean(d.mac))
+      })
       .catch(() => {})
   }, [])
 
   useEffect(() => {
     const ua = navigator.userAgent.toLowerCase()
-    if (ua.includes('mac')) setDetectedOS('mac')
-    else if (ua.includes('linux')) setDetectedOS('linux')
+    if (ua.includes('mac')) {
+      setDetectedOS('mac')
+      detectMacArch().then(setMacArch)
+    } else if (ua.includes('linux')) setDetectedOS('linux')
     else setDetectedOS('windows')
   }, [])
+
+  const downloadProps = { detectedOS, macAvailable, macArch }
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
     'name': 'Skills Manager',
-    'operatingSystem': 'Windows, Linux',
+    'operatingSystem': 'Windows, macOS, Linux',
     'applicationCategory': 'DeveloperApplication',
     'description': 'Universal AI agent skills manager for Claude Code, Cursor, Copilot, and more.',
     'offers': {
@@ -218,7 +313,7 @@ export default function Home() {
           />
           <nav className="flex items-center gap-5">
             <a
-              href="https://discord.gg/3JhATJGs"
+              href={DISCORD_URL}
               className="text-[#858585] hover:text-[#5865F2] transition-colors"
               target="_blank"
               rel="noopener noreferrer"
@@ -229,15 +324,22 @@ export default function Home() {
               </svg>
             </a>
             <a
-              href="https://github.com/zunalabs/skills-manager"
-              className="text-[#858585] hover:text-white transition-colors"
+              href={GITHUB_URL}
+              className="flex items-center gap-1.5 text-[#858585] hover:text-white transition-colors"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="GitHub"
+              aria-label={stars != null ? `GitHub, ${stars} stars` : 'GitHub'}
             >
               <svg width="20" height="20" viewBox="0 0 15 15" fill="currentColor" aria-hidden>
                 <path d="M7.5 0C3.36 0 0 3.36 0 7.5c0 3.31 2.15 6.12 5.13 7.11.38.07.52-.16.52-.36v-1.27c-2.1.46-2.54-.99-2.54-.99-.34-.87-.84-1.1-.84-1.1-.69-.47.05-.46.05-.46.76.05 1.16.78 1.16.78.67 1.15 1.77.82 2.2.63.07-.49.26-.82.48-1.01-1.68-.19-3.44-.84-3.44-3.73 0-.82.29-1.5.78-2.02-.08-.19-.34-.96.07-2 0 0 .64-.2 2.08.77a7.26 7.26 0 0 1 1.9-.26c.64 0 1.29.09 1.9.26 1.44-.97 2.08-.77 2.08-.77.41 1.04.15 1.81.07 2 .49.53.78 1.2.78 2.02 0 2.9-1.77 3.54-3.45 3.73.27.23.51.69.51 1.39v2.06c0 .2.13.44.52.36A7.51 7.51 0 0 0 15 7.5C15 3.36 11.64 0 7.5 0Z" />
               </svg>
+              {stars != null && <span className="text-xs tabular-nums">{stars.toLocaleString()}</span>}
+            </a>
+            <a
+              href="#download"
+              className="hidden sm:inline-flex items-center text-xs font-semibold px-4 py-2 rounded-full bg-white text-black hover:bg-neutral-100 transition-colors"
+            >
+              Download
             </a>
           </nav>
         </div>
@@ -266,11 +368,12 @@ export default function Home() {
                 className="text-[1rem] leading-relaxed text-[#858585] mb-10 md:hidden"
                 {...fadeUp(0.05)}
               >
-                Install, inspect, and share skills across major coding agents — including Claude Code, Cursor, Codex, Copilot, Gemini CLI, Antigravity CLI, Windsurf, and Devin Desktop.
+                Install skills from GitHub, read them before you trust them, and copy them between agents. No more digging through hidden config folders.
               </motion.p>
 
-              <motion.div id="download" className="flex flex-wrap gap-3" {...fadeUp(0.1)}>
-                <DownloadOptions detectedOS={detectedOS} />
+              <motion.div id="download" className="flex flex-col items-start gap-3 scroll-mt-24" {...fadeUp(0.1)}>
+                <DownloadOptions {...downloadProps} />
+                <DownloadTip {...downloadProps} />
               </motion.div>
             </div>
 
@@ -280,7 +383,7 @@ export default function Home() {
                 className="text-[1rem] leading-relaxed text-[#858585]"
                 {...fadeUp(0.05)}
               >
-                Keep reusable instructions organized across Claude Code, Cursor, Codex, Copilot, Gemini CLI, Antigravity CLI, Windsurf, Devin Desktop, and more.
+                Install skills from GitHub, read them before you trust them, and copy them between agents. No more digging through hidden config folders.
               </motion.p>
             </div>
           </div>
@@ -292,8 +395,10 @@ export default function Home() {
             transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
           >
             <img
-              src="/sm.PNG"
-              alt="Skills Manager app screenshot"
+              src="/app-screenshot.png"
+              alt="Skills Manager showing a skill's instructions and the Copy to agent panel"
+              width={1920}
+              height={1080}
               className="rounded-2xl border border-[rgba(255,255,255,0.08)] w-full"
             />
           </motion.div>
@@ -305,10 +410,9 @@ export default function Home() {
                 Open source · MIT · No accounts
               </span>
               {downloads != null && <span>{downloads.toLocaleString()} downloads</span>}
-              <span>
-                Windows SmartScreen? &ldquo;More info&rdquo; → &ldquo;Run anyway&rdquo;.{' '}
-                <a href="https://github.com/zunalabs/skills-manager" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#858585] transition-colors">Source is public.</a>
-              </span>
+              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="underline hover:text-[#858585] transition-colors">
+                Source on GitHub
+              </a>
             </div>
             <a
               href="https://www.producthunt.com/products/ai-skills-manager?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-ai-skills-manager"
@@ -452,10 +556,13 @@ export default function Home() {
                 {
                   quote: "This solves a real annoyance. Having one place to manage and push skills across agents is a workflow I didn't know I needed.",
                   source: 'Product Hunt',
+                  url: PRODUCT_HUNT_URL,
                 },
                 {
                   quote: "The fragmentation problem across agents is real. The unified view approach makes sense — this is exactly what we needed.",
                   source: 'Hacker News',
+                  author: 'prateeksi',
+                  url: 'https://news.ycombinator.com/item?id=47424726',
                 },
                 {
                   quote: "The skills discoverability problem is real — I end up rediscovering the same prompt patterns across projects.",
@@ -464,20 +571,28 @@ export default function Home() {
                 {
                   quote: "As someone using agents but not at home with NPM, I like this. Simple, direct, does what it says.",
                   source: 'Hacker News',
+                  author: 'teekert',
+                  url: 'https://news.ycombinator.com/item?id=47424136',
                 },
                 {
                   quote: "Every time I want to test the same skill in Cursor or another agent, it's manual file copying and adjusting paths.",
                   source: 'Product Hunt',
+                  url: PRODUCT_HUNT_URL,
                 },
                 {
                   quote: "We need a unified skill marketplace for different agents — good work, this is a step in the right direction.",
                   source: 'Hacker News',
                 },
-              ].map((t, i) => (
+              ].map((t: { quote: string; source: string; author?: string; url?: string }, i) => (
                 <ScrollReveal key={i} delay={i * 60}>
                   <div className="rounded-xl border border-[rgba(255,255,255,0.07)] bg-[rgba(255,255,255,0.02)] p-6 flex flex-col gap-4 h-full">
                     <p className="text-[#c8c3bc] text-sm leading-relaxed flex-1">&ldquo;{t.quote}&rdquo;</p>
-                    <div className="flex items-center gap-2">
+                    <a
+                      href={t.url ?? (t.source === 'Product Hunt' ? PRODUCT_HUNT_URL : HN_THREAD_URL)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 w-fit text-[#555] hover:text-[#c8c3bc] transition-colors"
+                    >
                       {t.source === 'Product Hunt' ? (
                         <svg width="14" height="14" viewBox="0 0 58 58" xmlns="http://www.w3.org/2000/svg">
                           <circle cx="29" cy="29" r="29" fill="#DA552F"/>
@@ -489,8 +604,8 @@ export default function Home() {
                           <path d="m73.2521756 45.01 22.7478244 47.39130083 22.7478244-47.39130083h19.56569631l-34.32352071 64.48661468v41.49338532h-15.98v-41.49338532l-34.32352071-64.48661468z" fill="#fff"/>
                         </svg>
                       )}
-                      <span className="text-xs text-[#555]">{t.source}</span>
-                    </div>
+                      <span className="text-xs">{t.author ? `${t.author} on ${t.source}` : t.source}</span>
+                    </a>
                   </div>
                 </ScrollReveal>
               ))}
@@ -510,7 +625,7 @@ export default function Home() {
               </h2>
             </ScrollReveal>
             <ScrollReveal delay={100}>
-              <Faq />
+              <Faq macAvailable={macAvailable} />
             </ScrollReveal>
           </div>
         </section>
@@ -533,10 +648,13 @@ export default function Home() {
             Ready to get started?
           </h2>
           <p className="text-sm text-[#858585] mb-8">
-            Free and open source. Windows and Linux available now. Mac coming soon.
+            {macAvailable
+              ? 'Free and open source for Windows, macOS, and Linux.'
+              : 'Free and open source. Windows and Linux available now. Mac coming soon.'}
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <DownloadOptions detectedOS={detectedOS} />
+          <div className="flex flex-col items-center justify-center gap-3">
+            <DownloadOptions {...downloadProps} center />
+            <DownloadTip {...downloadProps} />
           </div>
         </ScrollReveal>
       </section>
@@ -563,7 +681,7 @@ export default function Home() {
             <p className="text-center text-xs text-[#555] mt-6">
               Prefer a conversation?{' '}
               <a
-                href="https://discord.gg/3JhATJGs"
+                href={DISCORD_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-[#858585] hover:text-white transition-colors underline"
@@ -607,7 +725,7 @@ export default function Home() {
               Sponsor
             </a>
             <a
-              href="https://discord.gg/3JhATJGs"
+              href={DISCORD_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="text-sm text-[#858585] hover:text-white transition-colors"
@@ -615,7 +733,7 @@ export default function Home() {
               Discord
             </a>
             <a
-              href="https://github.com/zunalabs/skills-manager"
+              href={GITHUB_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="text-sm text-[#858585] hover:text-white transition-colors"

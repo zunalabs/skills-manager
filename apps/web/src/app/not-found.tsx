@@ -34,12 +34,12 @@ function DownloadButton({ os }: { os: OS }) {
 
   if (os === 'mac') {
     return (
-      <p className="text-[#858585] text-xs">
-        macOS coming soon —{' '}
-        <a href="https://github.com/zunalabs/skills-manager" target="_blank" rel="noopener noreferrer" className="underline hover:text-white transition-colors">
-          follow on GitHub
-        </a>
-      </p>
+      <Link
+        href="/#download"
+        className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-black text-sm font-semibold hover:bg-neutral-100 transition-colors"
+      >
+        Get Skills Manager for Mac
+      </Link>
     )
   }
 

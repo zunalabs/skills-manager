@@ -80,8 +80,44 @@ jobs:
             apps/desktop/release/*.AppImage
             apps/desktop/release/*.deb
 
+  build-macos:
+    needs: validate-version
+    runs-on: macos-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build desktop app (macOS)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: bash .github/scripts/build-mac.sh
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-build
+          path: |
+            apps/desktop/release/*.dmg
+            apps/desktop/release/*.zip
+            apps/desktop/release/latest-mac.yml
+
   release:
-    needs: [build-windows, build-linux]
+    needs: [build-windows, build-linux, build-macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -101,6 +137,12 @@ jobs:
           name: linux-build
           path: dist/linux
 
+      - name: Download macOS build
+        uses: actions/download-artifact@v8
+        with:
+          name: mac-build
+          path: dist/mac
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
@@ -108,6 +150,9 @@ jobs:
             dist/win/*.exe
             dist/linux/*.AppImage
             dist/linux/*.deb
+            dist/mac/*.dmg
+            dist/mac/*.zip
+            dist/mac/latest-mac.yml
           generate_release_notes: true
           body_path: RELEASE_NOTES.md
         env:

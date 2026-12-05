@@ -2,6 +2,13 @@ name: Build macOS release candidate
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/mac-release.yml'
+      - '.github/workflows/release.yml'
+      - '.github/scripts/build-mac.sh'
+      - 'apps/desktop/package.json'
+      - 'apps/desktop/scripts/**'
 
 jobs:
   build-macos:
@@ -20,16 +27,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build, sign, and notarize macOS apps
+      - name: Build macOS apps
         env:
-          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: npm run electron:build --workspace apps/desktop -- --mac --config.mac.notarize=true
+        run: bash .github/scripts/build-mac.sh
 
-      - name: Upload signed macOS candidates
+      - name: Upload macOS candidates
         uses: actions/upload-artifact@v7
         with:
           name: macos-release-candidate

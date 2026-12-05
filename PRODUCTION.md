@@ -37,18 +37,22 @@ Never send skill names or contents, file paths, repository URLs, GitHub tokens, 
 
 ## macOS
 
-The desktop code supports macOS. Public distribution requires Apple signing and notarization so Gatekeeper accepts the app.
+Every `v*` tag builds macOS DMG and ZIP files for `arm64` and `x64` alongside Windows and Linux (`.github/scripts/build-mac.sh`).
+
+- **Without Apple secrets** the app is ad-hoc signed. It runs, but Gatekeeper asks users to approve it once in System Settings → Privacy & Security → Open Anyway. Auto-update is skipped on these builds because macOS only installs updates signed with a Developer ID.
+- **With Apple secrets** the app is signed with a Developer ID and notarized, so it opens without warnings and auto-updates.
+
+The website shows the Mac download as soon as the latest release has a Mac DMG.
+
+To sign and notarize:
 
 1. Join the Apple Developer Program.
 2. Create and export a Developer ID Application certificate as a password-protected `.p12` file.
-3. Add the certificate as the `MAC_CSC_LINK` GitHub secret and its password as `MAC_CSC_KEY_PASSWORD`.
+3. Add the base64-encoded certificate as the `MAC_CSC_LINK` GitHub secret and its password as `MAC_CSC_KEY_PASSWORD`.
 4. Add `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, and `APPLE_TEAM_ID` repository secrets.
-5. Run the **Build macOS release candidate** workflow manually.
-6. Test both `arm64` and `x64` DMGs on clean Macs.
-7. Verify signing with `codesign`, Gatekeeper with `spctl`, and the notarization ticket with `xcrun stapler validate`.
-8. Add the verified artifacts to the tagged release and enable the Mac download on the website.
-
-The standard tag workflow continues to publish Windows and Linux while the Mac release candidate is being validated.
+5. Run the **Build macOS release candidate** workflow manually and test both DMGs on clean Macs.
+6. Verify signing with `codesign`, Gatekeeper with `spctl`, and the notarization ticket with `xcrun stapler validate`.
+7. Set `MAC_NOTARIZED` to `true` in `apps/web/src/app/page.tsx` to remove the Gatekeeper tip from the website.
 
 ## Release checks
 

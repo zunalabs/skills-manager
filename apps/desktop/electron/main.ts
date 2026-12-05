@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron'
+import { spawnSync } from 'child_process'
 import { autoUpdater } from 'electron-updater'
 import path from 'path'
 import fs from 'fs'
@@ -297,6 +298,15 @@ async function deleteSkill(skillPath: string, retries = 5, delay = 200): Promise
 }
 
 let win: BrowserWindow | null = null
+
+// macOS only installs updates that carry a Developer ID signature, so builds
+// without one skip the updater and users download new versions from the site.
+function isAdHocSignedMacApp(): boolean {
+  if (process.platform !== 'darwin') return false
+  const bundlePath = path.resolve(app.getPath('exe'), '../../..')
+  const result = spawnSync('codesign', ['-dv', bundlePath], { encoding: 'utf8' })
+  return result.status !== 0 || /Signature=adhoc/.test(result.stderr ?? '')
+}
 
 function createWindow() {
   const iconPath = path.join(__dirname, '../build/icon.png')
@@ -828,7 +838,7 @@ app.whenReady().then(() => {
   })
 
   // Check for updates silently after startup (production only)
-  if (!process.env.VITE_DEV_SERVER_URL && process.env.NODE_ENV !== 'test') {
+  if (!process.env.VITE_DEV_SERVER_URL && process.env.NODE_ENV !== 'test' && !isAdHocSignedMacApp()) {
     autoUpdater.checkForUpdatesAndNotify()
   }
 })
