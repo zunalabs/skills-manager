@@ -1,5 +1,6 @@
 /** Renders the appropriate icon for a given AI tool name. */
-export function ToolIcon({ tool, size = 24 }: { tool: string; size?: number }) {
+export function ToolIcon({ tool: toolName, size = 24 }: { tool: string; size?: number }) {
+  const tool = toolName.split(' · ')[0]
   if (tool === 'Claude Code') {
     return <ClaudeCodeIcon size={size} />
   }

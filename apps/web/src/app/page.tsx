@@ -82,6 +82,72 @@ const features = [
     description:
       'Read instructions and inspect included templates before copying a skill into another agent.',
   },
+  {
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden>
+        <path d="M10 2.5 4 5v4.5c0 3.7 2.6 6.9 6 8 3.4-1.1 6-4.3 6-8V5l-6-2.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="m7.5 10 1.8 1.8 3.2-3.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+    title: 'Safety scan',
+    description:
+      'Before a skill is installed, Skills Manager flags piped install scripts, network calls, file writes, credential reads and hidden characters.',
+  },
+  {
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden>
+        <path d="M16 7a6.5 6.5 0 0 0-11.7-1.5M4 13a6.5 6.5 0 0 0 11.7 1.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M16 3v4h-4M4 17v-4h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
+    title: 'Upstream updates',
+    description:
+      'Skills remember the GitHub repo they came from. When the author ships a new version, review the diff and safety scan, then update.',
+  },
+  {
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden>
+        <path d="M6 3v14M14 3v14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M6 7h8M6 13h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="2 2" />
+      </svg>
+    ),
+    title: 'Drift detection',
+    description:
+      'See when the same skill differs between Claude Code, Cursor and other agents. Compare the copies and make them all match in one click.',
+  },
+  {
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden>
+        <path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h3.5l1.5 2h7A1.5 1.5 0 0 1 17.5 7.5v7A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5v-9Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M8 11h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    ),
+    title: 'Project skills',
+    description:
+      'Add a repo and manage its own .claude/skills, .cursor/skills and .agents/skills folders next to your global ones.',
+  },
+  {
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden>
+        <path d="m10 2.5 7 3.5v8l-7 3.5-7-3.5V6l7-3.5Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="m3 6 7 3.5L17 6M10 9.5v8" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+      </svg>
+    ),
+    title: 'Skill packs',
+    description:
+      'Bundle a set of skills into one file or a folder you can push to GitHub, so everyone on the team gets the same setup.',
+  },
+  {
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden>
+        <path d="M12.5 3.5 16.5 7.5 7.5 16.5H3.5v-4l9-9Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="m10.5 5.5 4 4" stroke="currentColor" strokeWidth="1.5" />
+      </svg>
+    ),
+    title: 'Editor with checks',
+    description:
+      'Edit SKILL.md in the app. Frontmatter is checked as you type against the Agent Skills format used by Claude Code, Cursor and Codex.',
+  },
 ]
 
 const GITHUB_URL = 'https://github.com/zunalabs/skills-manager'
@@ -688,6 +754,18 @@ export default function Home() {
               >
                 Join our Discord
               </a>
+            </p>
+            <p className="text-center text-xs text-[#555] mt-2">
+              Skills Manager is free and built by one person.{' '}
+              <a
+                href="https://github.com/sponsors/evergreenx"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#858585] hover:text-white transition-colors underline"
+              >
+                Sponsor the project
+              </a>{' '}
+              to keep updates coming.
             </p>
           </ScrollReveal>
         </div>
