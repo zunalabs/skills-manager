@@ -54,6 +54,7 @@ export default function App() {
   const [showPacks, setShowPacks] = useState(false)
   const [showNewSkill, setShowNewSkill] = useState(false)
   const [newSkillPath, setNewSkillPath] = useState<string | null>(null)
+  const [editorPath, setEditorPath] = useState<string | null>(null)
 
   // Apply theme class to <html>
   useEffect(() => {
@@ -127,7 +128,11 @@ export default function App() {
   useEffect(() => {
     if (!newSkillPath) return
     const created = allSkills.find((s) => s.path === newSkillPath)
-    if (created) { setView('skills'); setSelectedSkill(created) }
+    if (!created) return
+    setView('skills')
+    setSelectedSkill(created)
+    setEditorPath(created.path)
+    setNewSkillPath(null)
   }, [tools, newSkillPath])
 
   // Derive collections by analyzing skill content (name, description, domain, keywords)
@@ -251,7 +256,7 @@ export default function App() {
                 requireConfirmDelete={settings.confirmDelete}
                 showVersionBadge={settings.showVersionBadge}
                 driftGroup={drift.find((g) => g.copies.some((c) => c.path === selectedSkill.path))}
-                openInEditor={selectedSkill.path === newSkillPath}
+                openInEditor={selectedSkill.path === editorPath}
               />
             ) : (
               <EmptyState tools={tools} loading={loading} />
