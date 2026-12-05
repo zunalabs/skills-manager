@@ -53,6 +53,9 @@ describe('findSkills', () => {
   })
 
   it('names a root SKILL.md after the repo and honours a subpath', () => {
+    expect(findSkills(['.vc/a/skills/triage/SKILL.md', '.automations/triage/SKILL.md'], 'repo')).toEqual([
+      { dirName: 'triage', path: '.automations/triage', files: ['SKILL.md'] },
+    ])
     expect(findSkills(['SKILL.md'], 'my-skill')[0]).toMatchObject({ dirName: 'my-skill', path: '' })
     expect(findSkills(tree, 'repo', 'skills/pdf').map((s) => s.dirName)).toEqual(['pdf'])
   })

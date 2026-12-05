@@ -39,6 +39,9 @@ export function findSkills(paths: string[], repoName: string, subpath = ''): Rem
         .map((p) => p.slice(prefix.length))
       return { dirName: dir.split('/').pop() || repoName, path: dir, files }
     })
+    // Repos often mirror a skill in several folders; keep the shallowest copy of each name.
+    .sort((a, b) => a.path.split('/').length - b.path.split('/').length || a.path.localeCompare(b.path))
+    .filter((skill, i, all) => all.findIndex((s) => s.dirName === skill.dirName) === i)
     .sort((a, b) => a.dirName.localeCompare(b.dirName))
 }
 
