@@ -25,6 +25,7 @@ describe('parseRepo', () => {
   it('accepts short names and GitHub URLs', () => {
     expect(parseRepo('anthropics/skills')).toEqual({ owner: 'anthropics', repo: 'skills', subpath: '', revision: 'HEAD' })
     expect(parseRepo('https://github.com/anthropics/skills/tree/v1.2/skills/pdf')).toEqual({ owner: 'anthropics', repo: 'skills', subpath: 'skills/pdf', revision: 'v1.2' })
+    expect(parseRepo('https://github.com/anthropics/skills/blob/main/skills/pdf/SKILL.md')?.subpath).toBe('skills/pdf')
     expect(parseRepo('not a repo')).toBeNull()
   })
 })

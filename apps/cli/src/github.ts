@@ -21,7 +21,8 @@ export function parseRepo(input: string): RepoRef | null {
   if (!owner || !repo || !/^[\w.-]+$/.test(owner) || !/^[\w.-]+$/.test(repo)) return null
   const linked = (rest[0] === 'tree' || rest[0] === 'blob') && rest[1]
   const revision = linked ? rest[1] : 'HEAD'
-  const subpath = (linked ? rest.slice(2) : rest).join('/')
+  // A link to a SKILL.md means the folder that holds it.
+  const subpath = (linked ? rest.slice(2) : rest).join('/').replace(/(^|\/)SKILL\.md$/i, '')
   return { owner, repo, subpath, revision }
 }
 
