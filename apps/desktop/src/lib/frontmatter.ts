@@ -11,6 +11,8 @@ export interface SkillIssue {
 const KNOWN_FIELDS = new Set([
   'name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools',
   'version', 'domain', 'tags', 'keywords', 'author',
+  // Claude Code extensions
+  'argument-hint', 'disable-model-invocation', 'user-invocable', 'model', 'context', 'agent', 'hooks',
 ])
 
 const NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/

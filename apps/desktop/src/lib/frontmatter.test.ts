@@ -19,6 +19,6 @@ describe('validateSkillMd', () => {
 
   it('reports invalid YAML and unknown fields', () => {
     expect(validateSkillMd('---\nname: [oops\n---\nBody')[0].message).toMatch(/not valid YAML/)
-    expect(fields('---\nname: a\ndescription: b\nmodel: x\n---\nBody')).toEqual(['warning:model'])
+    expect(fields('---\nname: a\ndescription: b\nmodel: x\nhidden: true\n---\nBody')).toEqual(['warning:hidden'])
   })
 })
