@@ -42,7 +42,9 @@ export default function PacksModal({ skills, onClose, onInstalled }: PacksModalP
   const exportPack = async (format: 'file' | 'folder') => {
     const paths = unique.filter((s) => selected.has(s.id)).map((s) => s.path)
     const res = await window.skillsAPI.exportPack(paths, name.trim() || 'My skills', format)
-    if (res.ok) toast.success(format === 'file' ? 'Saved skill pack' : 'Exported skills. Push the folder to GitHub to share it.')
+    if (!res.ok) return
+    toast.success(format === 'file' ? 'Saved skill pack' : 'Exported skills. Push the folder to GitHub to share it.')
+    if (res.skipped?.length) toast(`Skipped ${res.skipped.join(', ')}: already in that folder`)
   }
 
   const openPack = async () => {
