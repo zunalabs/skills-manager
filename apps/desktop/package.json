@@ -107,7 +107,7 @@
       ]
     },
     "dmg": {
-      "title": "Skills Manager"
+      "title": "Skills Manager${arch}"
     },
     "win": {
       "target": [
