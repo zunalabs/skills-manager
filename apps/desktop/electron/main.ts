@@ -1030,7 +1030,8 @@ function replaceSkillDir(source: string, dest: string) {
   const previous = `${dest}.sm-old-${process.pid}`
   fs.rmSync(next, { recursive: true, force: true })
   try {
-    fs.cpSync(source, next, { recursive: true, filter: (src) => path.basename(src) !== ORIGIN_FILE })
+    // Copy the files behind a linked source, never the link itself.
+    fs.cpSync(fs.realpathSync(source), next, { recursive: true, dereference: true, filter: (src) => path.basename(src) !== ORIGIN_FILE })
     if (fs.existsSync(path.join(dest, ORIGIN_FILE))) fs.copyFileSync(path.join(dest, ORIGIN_FILE), path.join(next, ORIGIN_FILE))
     fs.renameSync(dest, previous)
   } catch (e) {
