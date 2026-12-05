@@ -1215,7 +1215,8 @@ ipcMain.handle('skills:create', (_e, dirName: string, content: string, agents: s
       const base = targets[agent]
       if (!base) continue
       const dest = path.join(base, dirName)
-      if (fs.existsSync(dest)) { skipped.push(agent); continue }
+      const copies = TOOL_PATHS[agent] ? getToolPaths(agent).map((p) => path.join(p, dirName)) : [dest]
+      if (copies.some((p) => fs.existsSync(p))) { skipped.push(agent); continue }
       fs.mkdirSync(dest, { recursive: true })
       fs.writeFileSync(path.join(dest, 'SKILL.md'), content, 'utf-8')
       created.push(dest)
