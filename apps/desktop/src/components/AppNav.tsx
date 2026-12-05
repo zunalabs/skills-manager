@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Compass, Heart, Library, MessageSquare, Plus, Settings2, X } from 'lucide-react'
+import { Compass, Heart, Library, MessageSquare, Package, Plus, Settings2, X } from 'lucide-react'
 import { APP_VERSION } from '../lib/appVersion'
 import { dismissSupport, recordLaunch, shouldShowSupport, supportDismissedAt } from '../lib/supportPrompt'
 
@@ -22,11 +22,12 @@ interface AppNavProps {
   onInstall: () => void
   onSettings: () => void
   onFeedback: () => void
+  onPacks: () => void
   totalSkills: number
 }
 
 export default function AppNav({
-  view, onViewChange, onInstall, onSettings, onFeedback, totalSkills,
+  view, onViewChange, onInstall, onSettings, onFeedback, onPacks, totalSkills,
 }: AppNavProps) {
   const openUrl = (url: string) => window.skillsAPI.openExternal(url)
   const [showSupport, setShowSupport] = useState(() => {
@@ -56,6 +57,9 @@ export default function AppNav({
         </button>
         <button className={view === 'discover' ? 'active' : ''} onClick={() => onViewChange('discover')}>
           <Compass size={15} /><span>Discover</span>
+        </button>
+        <button onClick={onPacks}>
+          <Package size={15} /><span>Skill packs</span>
         </button>
       </nav>
 

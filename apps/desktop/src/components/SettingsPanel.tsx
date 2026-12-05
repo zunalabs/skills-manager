@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react'
 import * as RadixDialog from '@radix-ui/react-dialog'
-import { ExternalLink, Moon, Sun, X } from 'lucide-react'
+import { ExternalLink, FolderGit2, Moon, Plus, Sun, X } from 'lucide-react'
 import { AppSettings } from '../types'
 import { Switch } from './ui/Switch'
 import { APP_VERSION } from '../lib/appVersion'
@@ -103,6 +104,8 @@ export default function SettingsPanel({ settings, onChange, onClose }: SettingsP
             </div>
           </section>
 
+          <ProjectsSection />
+
           <section>
             <p className="settings-section-title">About</p>
             <div className="settings-about"><span>Skills Manager</span><span>v{APP_VERSION}</span></div>
@@ -133,5 +136,29 @@ function ToggleSetting({
       </div>
       <Switch checked={value} onCheckedChange={onChange} />
     </div>
+  )
+}
+
+function ProjectsSection() {
+  const [projects, setProjects] = useState<string[]>([])
+  useEffect(() => { window.skillsAPI.listProjects().then(setProjects) }, [])
+
+  return (
+    <section>
+      <p className="settings-section-title">Project folders</p>
+      <p className="settings-hint">Manage skills inside a repo, like .claude/skills or .cursor/skills.</p>
+      <div className="settings-projects">
+        {projects.map((project) => (
+          <div key={project} className="settings-project" title={project}>
+            <FolderGit2 size={12} />
+            <span>{project.split(/[\\/]/).pop()}</span>
+            <button aria-label={`Remove ${project}`} onClick={async () => setProjects(await window.skillsAPI.removeProject(project))}><X size={12} /></button>
+          </div>
+        ))}
+        <button className="settings-project-add" onClick={async () => setProjects(await window.skillsAPI.addProject())}>
+          <Plus size={12} /> Add project folder
+        </button>
+      </div>
+    </section>
   )
 }

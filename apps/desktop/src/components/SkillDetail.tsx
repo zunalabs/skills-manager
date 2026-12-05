@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
-import { Skill } from '../types'
-import { FolderOpen, Code, FileText, ChevronRight, Trash2, Copy, Star } from 'lucide-react'
+import { DriftGroup, Skill } from '../types'
+import { FolderOpen, Code, FileText, ChevronRight, Trash2, Copy, Star, ShieldCheck, Pencil, Github } from 'lucide-react'
+import { DriftBanner, EditTab, SafetyTab, UpdateBanner } from './SkillTools'
 import { ToolIcon } from './ToolIcon'
 import { toast } from 'sonner'
 import { trackTelemetry } from '../lib/telemetry'
@@ -12,14 +13,15 @@ interface SkillDetailProps {
   onToggleFavourite: () => void
   requireConfirmDelete?: boolean
   showVersionBadge?: boolean
+  driftGroup?: DriftGroup
 }
 
-export default function SkillDetail({ skill, onDelete, isFavourite, onToggleFavourite, requireConfirmDelete = true, showVersionBadge = true }: SkillDetailProps) {
+export default function SkillDetail({ skill, onDelete, isFavourite, onToggleFavourite, requireConfirmDelete = true, showVersionBadge = true, driftGroup }: SkillDetailProps) {
   const [readme, setReadme] = useState('')
   const [templates, setTemplates] = useState<string[]>([])
   const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null)
   const [templateContent, setTemplateContent] = useState('')
-  const [activeTab, setActiveTab] = useState<'readme' | 'templates'>('readme')
+  const [activeTab, setActiveTab] = useState<'readme' | 'templates' | 'safety' | 'edit'>('readme')
   const [loadingReadme, setLoadingReadme] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [showCopyPanel, setShowCopyPanel] = useState(false)
@@ -90,6 +92,12 @@ export default function SkillDetail({ skill, onDelete, isFavourite, onToggleFavo
                 <ToolIcon tool={skill.tool} size={10} />
                 <span>{skill.tool}</span>
               </span>
+              {skill.source && (
+                <>
+                  <ChevronRight className="w-2.5 h-2.5 opacity-40" />
+                  <span className="flex items-center gap-1"><Github className="w-2.5 h-2.5" />{skill.source}</span>
+                </>
+              )}
               {skill.domain && (
                 <>
                   <ChevronRight className="w-2.5 h-2.5 opacity-40" />
@@ -264,12 +272,17 @@ export default function SkillDetail({ skill, onDelete, isFavourite, onToggleFavo
         )}
       </div>
 
+      <UpdateBanner skill={skill} />
+      <DriftBanner skill={skill} group={driftGroup} />
+
       {/* Tabs */}
       <div className="flex-shrink-0 flex items-center border-b border-zinc-800 px-5 gap-0">
         <TabButton active={activeTab === 'readme'} onClick={() => setActiveTab('readme')} icon={<FileText className="w-3 h-3" />} label="README" />
         {templates.length > 0 && (
           <TabButton active={activeTab === 'templates'} onClick={() => setActiveTab('templates')} icon={<Code className="w-3 h-3" />} label="Templates" count={templates.length} />
         )}
+        <TabButton active={activeTab === 'safety'} onClick={() => setActiveTab('safety')} icon={<ShieldCheck className="w-3 h-3" />} label="Safety" />
+        <TabButton active={activeTab === 'edit'} onClick={() => setActiveTab('edit')} icon={<Pencil className="w-3 h-3" />} label="Edit" />
       </div>
 
       {/* Content */}
@@ -291,6 +304,9 @@ export default function SkillDetail({ skill, onDelete, isFavourite, onToggleFavo
             )}
           </div>
         )}
+
+        {activeTab === 'safety' && <SafetyTab skill={skill} />}
+        {activeTab === 'edit' && <EditTab skill={skill} />}
 
         {activeTab === 'templates' && (
           <div className="flex h-full">

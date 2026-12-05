@@ -3,7 +3,8 @@ import { Download, ArrowLeft, Check, Github } from 'lucide-react'
 import * as RadixDialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { ToolIcon } from './ToolIcon'
-import { DiscoveredSkill } from '../types'
+import { DiscoveredSkill, SafetyReport } from '../types'
+import SafetyReportView from './SafetyReportView'
 import { inferSkillDirName } from '../lib/repoUtils'
 import { toast } from 'sonner'
 import { trackTelemetry } from '../lib/telemetry'
@@ -14,7 +15,7 @@ interface InstallModalProps {
   defaultRepo?: string
 }
 
-type Stage = 'input' | 'select' | 'installing'
+type Stage = 'input' | 'select' | 'review' | 'installing'
 
 export default function InstallModal({ onClose, onInstalled, defaultRepo }: InstallModalProps) {
   const [stage, setStage] = useState<Stage>('input')
@@ -94,8 +95,26 @@ export default function InstallModal({ onClose, onInstalled, defaultRepo }: Inst
     })
   }
 
+  const [scanning, setScanning] = useState(false)
+  const [reports, setReports] = useState<Record<string, SafetyReport | string>>({})
+
   const handleInstall = async () => {
     if (selectedSkills.size === 0 || targetAgents.size === 0) return
+    setScanning(true)
+    const entries = await Promise.all(Array.from(selectedSkills).map(async (dirName) => {
+      const skill = discoveredSkills.find((s) => s.dirName === dirName)!
+      const res = await window.skillsAPI.scanRemote(repo.trim(), skill.apiPath)
+      return [dirName, res.ok && res.report ? res.report : (res.error ?? 'Scan failed')] as const
+    }))
+    setScanning(false)
+    const scanned = Object.fromEntries(entries)
+    setReports(scanned)
+    const allClean = entries.every(([, r]) => typeof r !== 'string' && r.verdict === 'clean')
+    if (allClean) await runInstall()
+    else setStage('review')
+  }
+
+  const runInstall = async () => {
     setStage('installing')
     setProgress([])
     setResult(null)
@@ -281,6 +300,21 @@ export default function InstallModal({ onClose, onInstalled, defaultRepo }: Inst
             </>
           )}
 
+          {/* Review stage */}
+          {stage === 'review' && (
+            <div className="space-y-3 max-h-80 overflow-y-auto">
+              <p className="text-[11px] text-zinc-400">Some skills do more than give instructions. Check what they run before installing.</p>
+              {Object.entries(reports).map(([dirName, report]) => (
+                <div key={dirName} className="rounded-lg border border-zinc-800 p-3">
+                  <p className="text-xs text-zinc-200 mb-2">{discoveredSkills.find((s) => s.dirName === dirName)?.name ?? dirName}</p>
+                  {typeof report === 'string'
+                    ? <p className="text-[11px] text-amber-400">Could not scan: {report}</p>
+                    : <SafetyReportView report={report} limit={4} />}
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Installing stage */}
           {stage === 'installing' && (
             <>
@@ -338,14 +372,32 @@ export default function InstallModal({ onClose, onInstalled, defaultRepo }: Inst
               </button>
             )}
 
+            {stage === 'review' && (
+              <>
+                <button
+                  onClick={() => setStage('select')}
+                  className="text-xs px-3 py-1.5 rounded text-zinc-400 hover:text-zinc-200 transition-colors"
+                >
+                  Back
+                </button>
+                <button
+                  onClick={runInstall}
+                  className="text-xs px-3 py-1.5 rounded font-medium bg-black text-white hover:bg-zinc-800 transition-colors flex items-center gap-1.5 border border-zinc-700"
+                >
+                  <Download className="w-3 h-3" />
+                  Install anyway
+                </button>
+              </>
+            )}
+
             {stage === 'select' && (
               <button
                 onClick={handleInstall}
-                disabled={!canInstall}
+                disabled={!canInstall || scanning}
                 className="text-xs px-3 py-1.5 rounded font-medium bg-black text-white hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex items-center gap-1.5 border border-zinc-700"
               >
                 <Download className="w-3 h-3" />
-                Install {selectedSkills.size > 0 && targetAgents.size > 0 ? `${selectedSkills.size} into ${targetAgents.size}` : ''}
+                {scanning ? 'Checking safety…' : `Install ${selectedSkills.size > 0 && targetAgents.size > 0 ? `${selectedSkills.size} into ${targetAgents.size}` : ''}`}
               </button>
             )}
           </div>

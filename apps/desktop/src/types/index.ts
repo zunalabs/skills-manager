@@ -1,3 +1,9 @@
+import type { SafetyReport } from '../lib/safetyScan'
+import type { FileChange } from '../lib/diff'
+import type { DriftGroup } from '../lib/drift'
+
+export type { SafetyReport, FileChange, DriftGroup }
+
 export interface Skill {
   id: string
   name: string
@@ -11,6 +17,7 @@ export interface Skill {
   toolPath: string
   hasTemplates: boolean
   templateCount: number
+  source?: string
 }
 
 export interface Collection {
@@ -41,6 +48,23 @@ export interface ToolSummary {
   exists: boolean
   skillCount: number
   skills: Skill[]
+  project?: string
+}
+
+export interface UpdateStatus {
+  tracked: boolean
+  repo?: string
+  hasUpdate?: boolean
+  latestSha?: string
+  error?: string
+}
+
+export interface PackSummary {
+  ok: boolean
+  canceled?: boolean
+  error?: string
+  name?: string
+  skills?: { name: string; fileCount: number; safety: SafetyReport }[]
 }
 
 export interface DiscoveredSkill {
@@ -87,6 +111,25 @@ declare global {
       deleteCollection: (id: string) => Promise<void>
       addToCollection: (collectionId: string, skillId: string) => Promise<void>
       removeFromCollection: (collectionId: string, skillId: string) => Promise<void>
+      // Safety, updates, drift, editing
+      scanSkill: (skillPath: string) => Promise<SafetyReport>
+      scanRemote: (repo: string, apiPath: string) => Promise<{ ok: boolean; report?: SafetyReport; error?: string }>
+      checkUpdate: (skillPath: string) => Promise<UpdateStatus>
+      previewUpdate: (skillPath: string) => Promise<{ ok: boolean; changes?: FileChange[]; safety?: SafetyReport; error?: string }>
+      applyUpdate: (skillPath: string) => Promise<{ ok: boolean; error?: string }>
+      getDrift: () => Promise<DriftGroup[]>
+      compareSkills: (fromPath: string, toPath: string) => Promise<FileChange[]>
+      syncSkill: (sourcePath: string, targetPaths: string[]) => Promise<{ ok: boolean; synced: string[] }>
+      readSkillMd: (skillPath: string) => Promise<string>
+      writeSkillMd: (skillPath: string, content: string) => Promise<{ ok: boolean; error?: string }>
+      // Projects
+      listProjects: () => Promise<string[]>
+      addProject: () => Promise<string[]>
+      removeProject: (project: string) => Promise<string[]>
+      // Packs
+      exportPack: (skillPaths: string[], name: string, format: 'file' | 'folder') => Promise<{ ok: boolean; canceled?: boolean; path?: string }>
+      openPack: () => Promise<PackSummary>
+      installPack: (skillNames: string[], targets: string[]) => Promise<{ ok: boolean; installed: string[]; skipped?: string[]; error?: string }>
       // File watching
       onSkillsChanged: (cb: () => void) => () => void
     }

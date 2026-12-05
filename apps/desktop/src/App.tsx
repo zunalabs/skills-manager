@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { ToolSummary, Skill, AppSettings } from './types'
+import { ToolSummary, Skill, AppSettings, DriftGroup } from './types'
 import Sidebar from './components/Sidebar'
 import SkillDetail from './components/SkillDetail'
 import Header from './components/Header'
@@ -9,6 +9,7 @@ import SettingsPanel from './components/SettingsPanel'
 import AppNav from './components/AppNav'
 import TitleBar from './components/TitleBar'
 import FeedbackModal from './components/FeedbackModal'
+import PacksModal from './components/PacksModal'
 import { ToolIcon } from './components/ToolIcon'
 import { categorizeSkills } from './lib/categorize'
 import { Toaster, toast } from 'sonner'
@@ -48,6 +49,8 @@ export default function App() {
     () => new Set(JSON.parse(localStorage.getItem('skills-manager-favourites') ?? '[]'))
   )
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [drift, setDrift] = useState<DriftGroup[]>([])
+  const [showPacks, setShowPacks] = useState(false)
 
   // Apply theme class to <html>
   useEffect(() => {
@@ -88,6 +91,7 @@ export default function App() {
     try {
       const data = await window.skillsAPI.scanAll()
       setTools(data)
+      window.skillsAPI.getDrift().then(setDrift).catch(() => setDrift([]))
       void trackTelemetry('scan_completed', {
         duration: durationBucket(performance.now() - startedAt),
         connected_agents: countBucket(data.filter((tool) => tool.exists).length),
@@ -172,6 +176,7 @@ export default function App() {
         onInstall={() => { setInstallRepo(undefined); setShowInstallModal(true) }}
         onSettings={() => setShowSettings((v) => !v)}
         onFeedback={() => setShowFeedback(true)}
+        onPacks={() => setShowPacks(true)}
         totalSkills={allSkills.length}
       />
       <section className="app-stage">
@@ -235,6 +240,7 @@ export default function App() {
                 onToggleFavourite={() => handleToggleFavourite(selectedSkill!.id)}
                 requireConfirmDelete={settings.confirmDelete}
                 showVersionBadge={settings.showVersionBadge}
+                driftGroup={drift.find((g) => g.copies.some((c) => c.path === selectedSkill.path))}
               />
             ) : (
               <EmptyState tools={tools} loading={loading} />
@@ -243,6 +249,7 @@ export default function App() {
         </div>
       )}
       {showFeedback && <FeedbackModal onClose={() => setShowFeedback(false)} />}
+      {showPacks && <PacksModal skills={allSkills} onClose={() => setShowPacks(false)} onInstalled={loadSkills} />}
       </section>
       </div>
       <Toaster
