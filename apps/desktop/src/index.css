@@ -587,6 +587,11 @@ html.light .app-switch > span { background: #fff !important; }
 .app-nav-footer { margin-top: auto; padding-top: 9px; border-top: 1px solid var(--line); }
 .nav-version { display: flex; justify-content: space-between; padding: 10px 9px 2px; color: var(--faint); font-size: 8px; text-transform: uppercase; letter-spacing: .06em; }
 .nav-version small { font-size: 8px; }
+.app-nav-footer .support-card { position: relative; margin-bottom: 9px; padding: 11px 11px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--accent-soft); }
+.support-card strong { display: block; color: var(--ink); font-size: 10px; margin-bottom: 4px; padding-right: 14px; }
+.support-card p { margin: 0 0 8px; color: var(--muted); font-size: 9px; line-height: 1.45; }
+.app-nav-footer .support-card .support-card-close { position: absolute; top: 6px; right: 6px; width: 18px; height: 18px; padding: 0; justify-content: center; }
+.app-nav-footer .support-card .support-card-cta { height: 26px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); }
 .app-nav-footer .nav-creator { height: auto; min-height: 34px; margin-top: 5px; border-top: 1px solid var(--line); border-radius: 0; padding-top: 10px; }
 .app-nav-footer .nav-creator:hover { background: transparent; }
 .nav-creator span { color: var(--faint); font-size: 8px; text-transform: uppercase; letter-spacing: .06em; }
@@ -694,7 +699,7 @@ html.light .app-dialog { box-shadow: 0 24px 70px rgba(30,30,25,.16) !important; 
 @media (max-width: 860px) {
   .app-nav { width: 58px; padding-inline: 8px; }
   .app-nav-brand { padding: 0 5px; }
-  .app-nav-brand > div:last-child, .app-nav-label, .app-nav-links button span, .app-nav-links button small, .app-nav-footer button span, .nav-version { display: none; }
+  .app-nav-brand > div:last-child, .app-nav-label, .app-nav-links button span, .app-nav-links button small, .app-nav-footer button span, .nav-version, .app-nav-footer .support-card { display: none; }
   .nav-install { width: 36px; padding: 0; margin-inline: 3px; font-size: 0; }
   .app-nav-links button, .app-nav-footer button { justify-content: center; padding: 0; }
 }
