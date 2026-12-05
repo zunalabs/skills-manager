@@ -985,6 +985,7 @@ function readSkillFiles(dir: string, skipped: string[] = []): { path: string; da
       const rel = path.relative(dir, full).split(path.sep).join('/')
       if (rel === ORIGIN_FILE) continue
       if (entry.isDirectory()) walk(full)
+      else if (entry.isSymbolicLink()) skipped.push(rel)
       else if (!entry.isFile()) continue
       else if (files.length >= MAX_SKILL_FILES || fs.statSync(full).size > MAX_FILE_BYTES) skipped.push(rel)
       else files.push({ path: rel, data: fs.readFileSync(full) })
@@ -1017,7 +1018,7 @@ function scanSkillDir(dir: string): SafetyReport {
   const findings = [...report.findings, {
     rule: 'unscanned',
     severity: 'medium' as const,
-    message: `${skipped.length} file${skipped.length === 1 ? ' was' : 's were'} too large or too many to scan`,
+    message: `${skipped.length} file${skipped.length === 1 ? ' was' : 's were'} not scanned (links, too large, or over the file limit)`,
     file: skipped[0],
     line: 0,
     snippet: skipped.slice(0, 5).join(', '),
