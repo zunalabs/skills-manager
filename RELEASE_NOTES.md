@@ -1,5 +1,36 @@
 # Release notes
 
+## 0.3.0 — macOS, safer installs and the sm CLI
+
+### macOS
+
+- Skills Manager now runs on macOS. Downloads are available for Apple Silicon and Intel as DMG and ZIP files.
+- These builds aren't notarized yet. On first launch, open System Settings → Privacy & Security and click Open Anyway.
+- Auto-update stays off on Mac until the builds are signed with an Apple Developer ID.
+
+### Safety and updates
+
+- Every install runs a safety scan first. It flags shell commands, `curl | bash`, network calls, file writes, and files it couldn't read.
+- Each skill has a Safety tab that scans the copy installed on disk.
+- The app tracks skills installed from GitHub, shows a diff before updating, and stays on the branch or tag you installed from.
+
+### Managing skills
+
+- New skill: create a skill from a template (blank, step-by-step task, or code style rules), add it to your agents, and edit it right away.
+- Edit `SKILL.md` in the app. The frontmatter is checked as you type.
+- Drift detection shows when copies of a skill differ between agents. One click syncs them.
+- Project folders: manage per-repo skill folders such as `.claude/skills` alongside global ones.
+- Skill packs: export a set of skills to a file or folder and import it on another machine or for a team.
+
+### CLI
+
+- New `sm` command (`npm install -g skills-manager-cli`). It provides `sm install owner/repo --agents claude,cursor`, `sm list`, `sm scan`, `sm check` and `sm agents`.
+- `sm install` takes GitHub tree and blob links, including a link to a single `SKILL.md` file.
+
+### Community
+
+- The sidebar now links to Discord. After a few launches, a dismissible card asks for support through GitHub Sponsors.
+
 ## 0.2.0 — Desktop redesign and current agent support
 
 ### Interface
