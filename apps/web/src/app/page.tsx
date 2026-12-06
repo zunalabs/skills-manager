@@ -148,17 +148,6 @@ const features = [
     description:
       'Start a new skill from a template and add it to any agent in one step. Frontmatter is checked as you type against the Agent Skills format used by Claude Code, Cursor and Codex.',
   },
-  {
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden>
-        <rect x="2.5" y="3.5" width="15" height="13" rx="2" stroke="currentColor" strokeWidth="1.5" />
-        <path d="m6 8 2.5 2L6 12M10.5 12.5H14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    ),
-    title: 'CLI companion',
-    description:
-      'Prefer the terminal? sm install owner/repo --agents claude,cursor runs the same safety scan and installs into each agent.',
-  },
 ]
 
 const GITHUB_URL = 'https://github.com/zunalabs/skills-manager'
@@ -228,23 +217,16 @@ const linkClass = 'inline-flex items-center gap-2 text-sm font-semibold px-6 py-
 const primaryClass = 'bg-white text-black hover:bg-neutral-100'
 const secondaryClass = 'text-[#858585] border border-[rgba(255,255,255,0.12)] hover:border-[rgba(255,255,255,0.3)] hover:text-white'
 
-function DownloadOptions({ detectedOS, macAvailable, macArch, center = false }: { detectedOS: DetectedOS; macAvailable: boolean; macArch: MacArch; center?: boolean }) {
-  const platforms = platformOrder(detectedOS).filter((p) => p !== 'mac' || macAvailable)
-  const macPending = detectedOS === 'mac' && !macAvailable
+function DownloadOptions({ detectedOS, macArch, center = false }: { detectedOS: DetectedOS; macArch: MacArch; center?: boolean }) {
+  const platforms = platformOrder(detectedOS)
 
   return (
     <div className={`flex flex-wrap items-center gap-3 ${center ? 'justify-center' : 'justify-center md:justify-start'}`}>
-      {macPending && (
-        <span className={`${linkClass} ${secondaryClass} cursor-default`}>
-          <AppleIcon />
-          Mac version coming soon
-        </span>
-      )}
       {platforms.map((platform, i) => (
         <a
           key={platform}
           href={downloadHref(platform, macArch)}
-          className={`${linkClass} ${i === 0 && !macPending ? primaryClass : secondaryClass}`}
+          className={`${linkClass} ${i === 0 ? primaryClass : secondaryClass}`}
         >
           <PlatformIcon platform={platform} />
           Download for {PLATFORM_LABEL[platform]}
@@ -256,9 +238,8 @@ function DownloadOptions({ detectedOS, macAvailable, macArch, center = false }: 
 
 const tipLinkClass = 'underline hover:text-white transition-colors'
 
-function DownloadTip({ detectedOS, macAvailable, macArch }: { detectedOS: DetectedOS; macAvailable: boolean; macArch: MacArch }) {
+function DownloadTip({ detectedOS, macArch }: { detectedOS: DetectedOS; macArch: MacArch }) {
   if (detectedOS === 'mac') {
-    if (!macAvailable) return <p className="text-xs text-[#555]">Windows and Linux are available now.</p>
     const other: MacArch = macArch === 'arm64' ? 'x64' : 'arm64'
     return (
       <p className="text-xs text-[#555]">
@@ -287,7 +268,6 @@ function DownloadTip({ detectedOS, macAvailable, macArch }: { detectedOS: Detect
 export default function Home() {
   const [downloads, setDownloads] = useState<number | null>(null)
   const [stars, setStars] = useState<number | null>(null)
-  const [macAvailable, setMacAvailable] = useState(false)
   const [detectedOS, setDetectedOS] = useState<DetectedOS>(null)
   const [macArch, setMacArch] = useState<MacArch>('arm64')
 
@@ -297,7 +277,6 @@ export default function Home() {
       .then((d) => {
         setDownloads(d.total)
         setStars(d.stars ?? null)
-        setMacAvailable(Boolean(d.mac))
       })
       .catch(() => {})
   }, [])
@@ -311,7 +290,7 @@ export default function Home() {
     else setDetectedOS('windows')
   }, [])
 
-  const downloadProps = { detectedOS, macAvailable, macArch }
+  const downloadProps = { detectedOS, macArch }
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -706,7 +685,7 @@ export default function Home() {
               </h2>
             </ScrollReveal>
             <ScrollReveal delay={100}>
-              <Faq macAvailable={macAvailable} />
+              <Faq />
             </ScrollReveal>
           </div>
         </section>
@@ -729,9 +708,7 @@ export default function Home() {
             Ready to get started?
           </h2>
           <p className="text-sm text-[#858585] mb-8">
-            {macAvailable
-              ? 'Free and open source for Windows, macOS, and Linux.'
-              : 'Free and open source. Windows and Linux available now. Mac coming soon.'}
+            Free and open source for Windows, macOS, and Linux.
           </p>
           <div className="flex flex-col items-center justify-center gap-3">
             <DownloadOptions {...downloadProps} center />

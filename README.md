@@ -10,7 +10,6 @@ Available for Windows, macOS (Apple Silicon and Intel), and Linux.
 |-----|-------------|
 | [`apps/desktop`](./apps/desktop) | Electron desktop app |
 | [`apps/web`](./apps/web) | Landing page (Next.js) |
-| [`apps/cli`](./apps/cli) | `sm` command-line companion |
 
 ## Supported Agents
 

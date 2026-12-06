@@ -17,12 +17,8 @@ export async function GET() {
         .reduce((sum: number, a: any) => sum + (a.download_count ?? 0), 0)
     : 0
 
-  const latest = Array.isArray(releases) ? releases.find((r: any) => !r.draft && !r.prerelease) : null
-  const mac = Boolean(latest?.assets?.some((a: any) => /^Skills-Manager-mac-.*\.dmg$/.test(a.name)))
-
   return Response.json({
     total: total > 0 ? total : null,
-    mac,
     stars: typeof repo?.stargazers_count === 'number' ? repo.stargazers_count : null,
   })
 }
