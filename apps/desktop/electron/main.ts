@@ -69,6 +69,7 @@ const TOOL_PATHS: Record<string, string> = {
   'GitHub Copilot': path.join(home, '.copilot', 'skills'),
   'Kilo Code': path.join(home, '.kilo', 'skills'),
   'Trae': path.join(home, '.trae', 'skills'),
+  'Rovo CLI': path.join(home, '.rovo', 'skills'),
 }
 
 const TOOL_LEGACY_PATHS: Record<string, string[]> = {

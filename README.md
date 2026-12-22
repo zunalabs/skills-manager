@@ -25,6 +25,7 @@ Available for Windows, macOS (Apple Silicon and Intel), and Linux.
 - OpenCode
 - Kilo Code
 - Trae
+- [Rovo CLI](https://community.atlassian.com/forums/discussion/3315222/introducing-rovo-cli-beta) (`sm` alias `rovo`, personal skills in `~/.rovo/skills`)
 
 ## Features
 

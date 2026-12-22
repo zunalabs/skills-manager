@@ -29,7 +29,7 @@ const items = [
   },
   {
     q: 'Which agents are supported?',
-    a: 'Currently: Claude Code, Cursor, Gemini CLI, Antigravity CLI, Windsurf, Devin Desktop, GitHub Copilot, Goose, OpenAI Codex, OpenCode, Kilo Code, and Trae. Current and compatible legacy skill locations are detected automatically.',
+    a: 'Currently: Claude Code, Cursor, Gemini CLI, Antigravity CLI, Windsurf, Devin Desktop, GitHub Copilot, Goose, OpenAI Codex, OpenCode, Kilo Code, Trae, and Rovo CLI. Current and compatible legacy skill locations are detected automatically.',
   },
   {
     q: 'Does it work on macOS?',

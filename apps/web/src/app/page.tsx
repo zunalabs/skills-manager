@@ -33,6 +33,7 @@ const agents = [
   'OpenCode',
   'Kilo Code',
   'Trae',
+  'Rovo CLI',
 ]
 
 const features = [
@@ -328,7 +329,7 @@ export default function Home() {
         'name': 'Which agents are supported?',
         'acceptedAnswer': {
           '@type': 'Answer',
-          'text': 'Currently supported agents include Claude Code, Cursor, Gemini CLI, Antigravity CLI, Windsurf, Devin Desktop, GitHub Copilot, Goose, OpenAI Codex, OpenCode, Kilo Code, and Trae.'
+          'text': 'Currently supported agents include Claude Code, Cursor, Gemini CLI, Antigravity CLI, Windsurf, Devin Desktop, GitHub Copilot, Goose, OpenAI Codex, OpenCode, Kilo Code, Trae, and Rovo CLI.'
         }
       },
       {

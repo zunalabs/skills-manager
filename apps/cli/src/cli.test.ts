@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { agents, resolveAgents } from './agents'
+import { agents, projectAgents, resolveAgents } from './agents'
 import { parseArgs } from './args'
 import { findSkills, parseRepo } from './github'
 import { listSkills, ORIGIN_FILE, replaceSkill, scanDir, writeSkill } from './skills'
@@ -36,6 +36,12 @@ describe('resolveAgents', () => {
   it('maps short names to agents', () => {
     expect(resolveAgents('claude, cursor', all).map((a) => a.name)).toEqual(['Claude Code', 'Cursor'])
     expect(resolveAgents('all', all)).toHaveLength(all.length)
+  })
+
+  it('resolves Rovo CLI to the personal skills directory only', () => {
+    const [rovo] = resolveAgents('rovo', all)
+    expect(rovo).toMatchObject({ name: 'Rovo CLI', dir: path.join('/home/me', '.rovo', 'skills') })
+    expect(() => resolveAgents('rovo', projectAgents('/work'))).toThrow(/Unknown agent/)
   })
 
   it('rejects unknown agents', () => {
