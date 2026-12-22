@@ -22,7 +22,13 @@ test.describe('Skill safety, drift and editing', () => {
     electronApp = await electron.launch({
       args: ['.', `--user-data-dir=${path.join(homeDirectory, 'profile')}`],
       cwd: appDirectory,
-      env: { ...(process.env as Record<string, string>), NODE_ENV: 'test', HOME: homeDirectory, XDG_CONFIG_HOME: path.join(homeDirectory, '.config') },
+      env: {
+        ...(process.env as Record<string, string>),
+        NODE_ENV: 'test',
+        HOME: homeDirectory,
+        USERPROFILE: homeDirectory,
+        XDG_CONFIG_HOME: path.join(homeDirectory, '.config'),
+      },
     })
     window = await electronApp.firstWindow()
     await window.waitForLoadState('domcontentloaded')
@@ -63,6 +69,16 @@ test.describe('Skill safety, drift and editing', () => {
     await dialog.getByLabel('When to use it').fill('Use when reviewing a pull request.')
     await create.click()
     await expect(window.getByRole('main').getByLabel('SKILL.md')).toHaveValue(/name: review-pull-requests/)
+  })
+
+  test('copies a skill into the Rovo CLI home and discovers it there', async () => {
+    const source = path.join(homeDirectory, '.claude', 'skills', 'setup-tools')
+    const copy = await window.evaluate((dir) => window.skillsAPI.copyToAgent(dir, 'Rovo CLI'), source)
+    expect(copy.ok).toBe(true)
+
+    const tools = await window.evaluate(() => window.skillsAPI.scanAll())
+    const rovo = tools.find((tool) => tool.tool === 'Rovo CLI')
+    expect(rovo?.skills.map((skill) => skill.path)).toEqual([path.join(homeDirectory, '.rovo', 'skills', 'setup-tools')])
   })
 
   test('opens the skill packs dialog', async () => {

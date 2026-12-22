@@ -22,6 +22,7 @@ export function agents(home = os.homedir(), configHome = process.env.XDG_CONFIG_
     { name: 'GitHub Copilot', aliases: ['copilot', 'github-copilot'], dir: path.join(home, '.copilot', 'skills') },
     { name: 'Kilo Code', aliases: ['kilo', 'kilo-code'], dir: path.join(home, '.kilo', 'skills') },
     { name: 'Trae', aliases: ['trae'], dir: path.join(home, '.trae', 'skills') },
+    { name: 'Rovo CLI', aliases: ['rovo'], dir: path.join(home, '.rovo', 'skills') },
   ]
 }
 

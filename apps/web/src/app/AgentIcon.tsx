@@ -10,6 +10,12 @@ export function AgentIcon({ agent, size = 24 }: { agent: string; size?: number }
   if (agent === 'Windsurf') return <WindsurfIcon size={size} />
   if (agent === 'Devin Desktop') return <DevinIcon size={size} />
   if (agent === 'Trae') return <TraeIcon size={size} />
+  if (agent === 'Rovo CLI') return (
+    <svg role="img" aria-label="Rovo CLI" width={size} height={size} viewBox="0 0 24 24">
+      <rect width="24" height="24" rx="6" fill="#1868DB" />
+      <path d="M8 18V6h5a3.5 3.5 0 0 1 0 7H8m5 0 4 5" stroke="white" strokeWidth="2" fill="none" />
+    </svg>
+  )
   if (agent === 'OpenAI Codex') return <img src="/codex.png" width={size} height={size} style={{ objectFit: 'contain' }} alt="OpenAI Codex" />
   return null
 }
